@@ -1,7 +1,8 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **Phase 0, waiting for the dumps** (2026-11-28). Research is done (notes/research.md). The user is
-downloading the Vita dump and the PS4 English pkg.
+Status: **Phase 2, text port** (2026-11-28). Dumps in, archives and text formats solved (notes/formats.md):
+28,142 Vita strings paired with the official English; 1,364 are Japanese on the PS4 too (1,311 biographies).
+Font/eboot research: notes/font.md.
 
 ## Goal
 
@@ -26,30 +27,28 @@ patcher, and an optional English home-screen name.
 - DLC: paid costumes, horse, weapon sets. Skipped for now.
 - Cross-save between PS4, PS3 and Vita: the platforms share save data, which suggests closely matching data tables.
 
-## Open questions (answered by Phase 1)
+## Open questions
 
-- Does the Vita use LINKDATA + G1T like SGM? Is anything compressed?
-- Which files does the update replace? Only data, only the eboot, or both?
-- How does the PS4 package its data (LINKDATA little-endian? other archives?), and do its tables line up with
-  the Vita's by index, with a fixed shift, or only by content?
-- Font: Latin glyphs, fixed or proportional width? Is there a glyph list in the eboot as in SGM?
-- Movies: burned-in subtitles, or subtitle tables like SGM?
+- Font: Latin glyphs, fixed or proportional width? Does the renderer word-wrap (the English has no `
+`)?
+- The 1,311 biographies (1ST 127) have no official English: are they shown in game? Translate or leave?
+- Movies: SC00-SC06 exist on both; burned-in subtitles or tables? Vita M00-M27.mp4 vs PS4 BGM/M*_PACK.g1l.
 
 ## Phases
 
 ### Phase 0: Setup
 - [x] Research (notes/research.md), CLAUDE.md, this plan, git repo with allow-list `.gitignore`
-- [ ] User: Vita dump (1.00 + latest update, NoNpDrm with work.bin), FAGDec eboots + self_auth.bin for both
-      versions, PS4 English pkg (+ update pkg)
+- [x] User: Vita dump (1.00 + 1.05 update), FAGDec eboots + self_auth.bin for both, PS4 EU pkg 1.00
 
 ### Phase 1: Get at the data (go/no-go)
-- [ ] Bring over `decrypt_vita.ps1`, decrypt game + update; read `param.sfo` (title ID, versions)
-- [ ] File layout and magic bytes; compare the 1.00 and update file lists
-- [ ] Open the PS4 pkg (`ps4pkg.py`), list the data files
-- [ ] Bring over or write the archive reader/writer, with byte-identical round-trip tests
-- [ ] Find one Japanese line on the Vita and its English on the PS4; decide how to match tables
+- [x] Decrypt game + update (`decrypt_vita.ps1`); PCSG00954, app 1.00, patch 1.05
+- [x] LINKDATA_*.BIN with chunked zlib (`tools/linkdata.py`); PS4 uses the same format
+- [x] PS4 pkg opened (`ps4pkg.py`), LINKDATA_ENG_* extracted
+- [x] Vita→PS4 entry map (`align_ps4.py` → `text/ps4_map.json`); text tables have the same shape
+- [x] Text containers + string tables, byte-exact round trip (`kttext.py`); 1.05 = 33 `_ForPatch` files, 4 with text
+- [x] Text count: 28,142 paired strings (19,261 unique), 1,364 without English
 - [ ] Repacked archive loads in Vita3K
-- [ ] Count the text; record go/no-go here
+- **Go** for the text port. Font: see notes/font.md
 
 ### Phase 2: Text port
 - [ ] `build_text.py`: official English into the Vita tables, keeping all non-string bytes
