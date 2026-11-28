@@ -41,6 +41,13 @@ PATCHES = [
     ('measure', 'd9f80c00 0028 5ed1',                 6, '5ee0'),       # ldr r0,[sb,#0xc]; cmp r0,#0; bne -> b
     ('texture', '8ded149a cded151a 0523 8ded',        8, '0423'),       # movs r3,#5 -> movs r3,#4
     ('cell',    '00010001 0e001c00 10000900',         4, '10002000'),   # half-width cell 14,28 -> 16,32
+    # Line-break check (1.00: 0x8131714c, r1 = next char, returns 1 = a line may break before it). Its ASCII
+    # branch (50 bytes from 0x81317214, a tbb table only this function uses) breaks before almost any letter, so
+    # boxes the engine wraps itself split English words. Rewritten, position-independent:
+    #   never before a space; always at a word start (previous byte a space); after Japanese text only before
+    #   letters/digits (not punctuation); never inside a word.
+    ('wordwrap', '3e2813dc2e28a1dcb0f12002dfe802f00a0809090909090d090909090c090b0092e793e790e78fe78ee78de73f288ddc8ae7',
+     0, '202805d011f8012c202a03d0802a03d200207047012070473028fbd2f8e7' + '00bf' * 10),
 ]
 
 # Latin glyph width: advance and quad width = size * 0.5 * w / 16; the 0.5 is a VFP immediate in the measure and
