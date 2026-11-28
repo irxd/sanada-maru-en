@@ -1,8 +1,8 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **Phase 2, text port** (2026-11-28). Dumps in, archives and text formats solved (notes/formats.md):
-28,142 Vita strings paired with the official English; 1,364 are Japanese on the PS4 too (1,311 biographies).
-Font/eboot research: notes/font.md.
+Status: **Phase 3/4** (2026-11-28). The English text port works in Vita3K on 1.00 and 1.05: 42,113 strings in
+official English, proportional font via 4 eboot edits, word wrap. Next: images, eboot strings, line overflows.
+Details: notes/formats.md (archives, text), notes/font.md (font, eboot, 1.05 override table).
 
 ## Goal
 
@@ -29,10 +29,13 @@ patcher, and an optional English home-screen name.
 
 ## Open questions
 
-- Font: Latin glyphs, fixed or proportional width? Does the renderer word-wrap (the English has no `
-`)?
-- The 1,311 biographies (1ST 127) have no official English: are they shown in game? Translate or leave?
+- The 1,311 biographies (1ST 127, 152k Japanese characters) have no official English (Japanese on the PS4 too):
+  are they shown in game? Translate or leave? (user decision)
+- 1ST 230-238 (about 1,900 battle lines) are Japanese on the PS4 too: unused copies, or Vita-only?
+- About 460 "Dummy" lines on the PS4 hide some real Vita-only lines (button guides, help): need own translations.
 - Movies: SC00-SC06 exist on both; burned-in subtitles or tables? Vita M00-M27.mp4 vs PS4 BGM/M*_PACK.g1l.
+- Macron vowels (ō, 2,500 uses) are mapped to plain letters; real glyphs need art in the 51 spare half-width slots
+  and a change to the draw path's ASCII range check.
 
 ## Phases
 
@@ -45,28 +48,36 @@ patcher, and an optional English home-screen name.
 - [x] LINKDATA_*.BIN with chunked zlib (`tools/linkdata.py`); PS4 uses the same format
 - [x] PS4 pkg opened (`ps4pkg.py`), LINKDATA_ENG_* extracted
 - [x] Vita→PS4 entry map (`align_ps4.py` → `text/ps4_map.json`); text tables have the same shape
-- [x] Text containers + string tables, byte-exact round trip (`kttext.py`); 1.05 = 33 `_ForPatch` files, 4 with text
-- [x] Text count: 28,142 paired strings (19,261 unique), 1,364 without English
-- [ ] Repacked archive loads in Vita3K
+- [x] Text containers + string tables, byte-exact round trip (`kttext.py`); 1.05 = 33 `_ForPatch` files, 25 with text
+- [x] Text count: 45,817 Japanese strings in 539 entries (incl. battle messages) + 25 update files
+- [x] Repacked archive loads in Vita3K (1.00 and 1.05)
 - **Go** for the text port. Font: see notes/font.md
 
 ### Phase 2: Text port
-- [ ] `build_text.py`: official English into the Vita tables, keeping all non-string bytes
-- [ ] Format checks (printf, tags, control codes), failing the build on a mismatch
-- [ ] Lines with no English: official English of the same Japanese elsewhere, then `text/*.json` (sha1 keys)
-- [ ] Works for both 1.00 and latest data files (separate inputs, same translation source)
+- [x] `build_text.py`: official English into the Vita tables, keeping all non-string bytes (42,113 strings)
+- [x] Checks (printf, numbered references, control codes, button icons, "Dummy"); a failed check keeps the
+      Japanese and goes to `work/build_text_report.tsv`. ○/✕ icons swapped back (Japan confirms with ○)
+- [x] Official English of the same Japanese elsewhere; `text/own/*.json` (sha1 keys) for own translations
+- [ ] Own translations for the real Vita-only lines (button guides, help); decision on the biographies
+- [x] 1.00 and 1.05: LINKDATA_1ST for both + the 25 `_ForPatch` text files for 1.05 (paired via the eboot's
+      override table)
 
 ### Phase 3: Font and layout
-- [ ] English renders; proportional Latin (SGM-style eboot hooks if needed, per game version)
-- [ ] Word wrap / pre-wrap to box widths; overflow report; shrink or shorten long lines
+- [x] Proportional Latin: `build_eboot.py` enables the unused half-width ASCII path (4 pattern-matched edits,
+      same for 1.00 and 1.05)
+- [x] Pre-wrap at spaces (`textwrap_vita.py`, width = widest Japanese line of the list/table)
+- [ ] 601 strings need more lines than the Japanese: check real box widths in Vita3K, shorten or widen
+- [ ] Optional: ō Ō ū é glyphs (currently o O u e)
 
 ### Phase 4: Images and movies
-- [ ] Texture format (G1T?), copy English sprites from the PS4 textures (SGM `build_images.py` approach)
-- [ ] Boot notice, title screen, YES/NO, menu headers, chapter cards, HUD labels
+- [ ] Textures are G1T (GT1G); PS4 English textures are BC3 PS4-tiled (font agent decoded them). Copy English
+      sprites from the PS4 (SGM `build_images.py` approach)
+- [ ] Title menu (はじめから…), screen headers (環境設定), image buttons (設定完了), chapter cards, HUD labels
 - [ ] Cutscene subtitles (tables or burned-in)
 
 ### Phase 5: Eboot text
-- [ ] Japanese strings in the eboot rodata, patched in place per version
+- [ ] Japanese strings in the eboot rodata (697 in 1.00, 707 in 1.05; ~340 are name keys), patched in place per
+      version (Battride `build_eboot.py` approach)
 
 ### Phase 6: Release
 - [ ] `make_release.py`: build for each game version, xdelta, round-trip check, zip, web patcher manifest
