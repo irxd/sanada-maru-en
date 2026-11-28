@@ -72,7 +72,21 @@ def align(vita_path, ps4_path):
         if tag in ('equal', 'replace') and i2 - i1 == j2 - j1:
             for k in range(i2 - i1):
                 mp[i1 + k] = j1 + k
+        elif tag == 'replace':
+            # unequal block (PS4 inserted entries): pair in order by container shape (top-level child count)
+            j = j1
+            for i in range(i1, i2):
+                for jj in range(j, j2):
+                    if shape(sv[i]) == shape(sp[jj]):
+                        mp[i] = jj
+                        j = jj + 1
+                        break
     return mp, len(v)
+
+
+def shape(sig):
+    """Top-level part of a signature: 'C4(C33(...' -> 'C4', magic stays as is."""
+    return sig.split('(', 1)[0] if sig.startswith(('C', 'zC')) else None
 
 
 def main():
