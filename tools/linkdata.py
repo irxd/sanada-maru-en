@@ -9,6 +9,7 @@ uncompressed size (some stored entries carry a flag too, e.g. 'BTSC' banks in LI
 entry is recognised by its layout, not by the flag alone):
     u32 uncompressed_size
     repeat: u32 chunk_size, zlib stream (chunk_size bytes) -> up to 0x8000 bytes, no padding
+    u32 0 (end marker; part of the stored size)
 
 Usage:
     linkdata.py info <archive>
@@ -51,6 +52,7 @@ def chunk(d: bytes, level=9) -> bytes:
     for i in range(0, len(d), CHUNK):
         z = zlib.compress(d[i:i + CHUNK], level)
         out += [struct.pack('<I', len(z)), z]
+    out.append(struct.pack('<I', 0))    # end marker: a chunk of size 0 (the game needs it)
     return b''.join(out)
 
 
