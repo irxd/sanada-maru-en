@@ -136,8 +136,9 @@ def main():
     for p in (out / 'patches').rglob('*.xdelta'):
         (WEB / p.relative_to(out / 'patches')).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(p, WEB / p.relative_to(out / 'patches'))
-    (WEB / 'manifest.json').write_text(json.dumps({'version': version, 'titleId': TID, 'files': manifest},
-                                                  indent=1) + '\n', encoding='utf-8')
+    text = json.dumps({'version': version, 'titleId': TID, 'files': manifest}, indent=1) + '\n'
+    for d in (WEB, out / 'patches'):       # apply_patches.py reads it from the release's patches/ folder
+        (d / 'manifest.json').write_text(text, encoding='utf-8')
 
     zpath = out.parent / (out.name + '.zip')
     with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
