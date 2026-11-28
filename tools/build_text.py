@@ -32,6 +32,33 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from linkdata import LinkData, rewrite                     # noqa: E402
 from kttext import parse, build, strings, get, put, has_jp  # noqa: E402
+from textwrap_vita import Metrics, fixup                     # noqa: E402
+
+
+def fill(tr, metrics, where, items, twins):
+    """Translate the Japanese strings `items` of one entry/file and wrap them.
+
+    Strings are grouped by their parent (one list or table = one kind of text box). A group's wrap width is its
+    widest Japanese line among multi-line strings, and its line limit the most lines a Japanese string has.
+    Single-line Japanese strings (labels, names) are not wrapped."""
+    groups = {}
+    for path, h, k in items:
+        groups.setdefault(path.rsplit('/', 1)[0], []).append((path, h, k))
+    for parent, group in groups.items():
+        jas = [get(h, k).decode('utf-8') for _, h, k in group]
+        multi = [j for j in jas if '\n' in j]
+        limit = max((metrics.width(line) for j in multi for line in j.split('\n')), default=None)
+        max_lines = max((j.count('\n') + 1 for j in jas), default=1)
+        for (path, h, k), ja in zip(group, jas):
+            en = tr(f'{where}{path}', get(h, k), twins.get(path))
+            if en is None:
+                continue
+            s = fixup(en.decode('utf-8'))
+            if '\n' in ja and limit:
+                s = metrics.wrap(s, limit)
+                if s.count('\n') + 1 > max_lines:
+                    tr.report.append(f'{where}{path}\tLINES {s.count(chr(10)) + 1} > {max_lines}\t{limit:.1f} em\t{s!r}')
+            put(h, k, s.encode('utf-8'))
 
 ROOT = Path(__file__).resolve().parent.parent
 TID = 'PCSG00954'
@@ -171,6 +198,7 @@ def main():
     v = LinkData(Path(a.vita) / 'LINKDATA_1ST.BIN')
     p = LinkData(Path(a.ps4) / 'LINKDATA_ENG_1ST.BIN')
     tr = Translator(load_own())
+    metrics = Metrics(ROOT / 'dump/eboot/app' / TID / 'eboot.bin.elf')
 
     # pass 1: parse text entries, pair with the PS4 strings, learn official ja -> en
     work = []
@@ -194,10 +222,7 @@ def main():
     # pass 2: translate
     changes = {}
     for i, d, node, items, twins in work:
-        for path, h, k in items:
-            en = tr(f'1ST:{i}{path}', get(h, k), twins.get(path))
-            if en is not None:
-                put(h, k, en)
+        fill(tr, metrics, f'1ST:{i}', items, twins)
         out = build(node)
         if out != d:
             changes[i] = out
@@ -211,12 +236,8 @@ def main():
         d = (Path(a.patch) / rel).read_bytes()
         node = parse(d)
         twins = {path: get(h, k) for path, h, k in strings(parse(p.read(mp[entry])))} if entry in mp else {}
-        for path, h, k in strings(node):
-            ja = get(h, k)
-            if has_jp(ja):
-                en = tr(f'_ForPatch/{rel}{path}', ja, twins.get(path))
-                if en is not None:
-                    put(h, k, en)
+        items = [(path, h, k) for path, h, k in strings(node) if has_jp(get(h, k))]
+        fill(tr, metrics, f'_ForPatch/{rel}', items, twins)
         dst = out_dir / '_ForPatch' / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(build(node))
