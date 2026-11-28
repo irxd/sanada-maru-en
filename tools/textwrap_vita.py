@@ -9,6 +9,7 @@ NAME_EM), inline colour spans (0x0c <colour> ... 0x10), the battle line frame (l
 ＠id). The renderer also wraps by itself when a box width is set, but per character (no word boundaries), so the
 English is wrapped here at spaces.
 """
+import json
 import re
 import struct
 import sys
@@ -18,14 +19,14 @@ sys.path.insert(0, str(Path(__file__).parent / 're'))
 from velf import VitaElf   # noqa: E402
 
 DESC_VA = 0x81601124        # 1.00 eboot
-SCALE = 0.84375             # Latin glyph scale: eboot constant 0.5 * SCALE (tools/build_eboot.py)
+SCALE = 1.0                 # Latin glyph squeeze: eboot constant K = SCALE (tools/build_eboot.py)
 NAME_EM = 4.5               # an officer/place name substituted for a tag like [CP][0011]
 
 # characters the font lacks -> what to write instead
 FIXUPS = {
     'ō': 'o', 'Ō': 'O', 'ū': 'u', 'Ū': 'U', 'ā': 'a', 'Ā': 'A', 'ī': 'i', 'ē': 'e',
     'é': 'e', 'è': 'e', 'ï': 'i', 'ü': 'u', 'á': 'a', 'à': 'a',
-    '’': "'", '‘': "'", '“': '"', '”': '"', '—': '-', '–': '-', ';': ',', '|': '/',
+    '’': "'", '‘': "'", '“': '"', '”': '"', '—': '-', '–': '-', '|': '/',
 }
 
 TAG = re.compile(r'(?:\[(?:AG|CP|PL|GT|PT|PY|SD|NF|FS|WL|WA|DEATH)\])+\[\d+\]')   # name substitution
@@ -39,12 +40,20 @@ def fixup(s: str) -> str:
 
 
 class Metrics:
-    def __init__(self, elf_path):
-        e = VitaElf(str(elf_path))
-        n = struct.unpack('<H', e.read(DESC_VA + 0x2c, 2))[0]
-        codes = struct.unpack(f'<{n}I', e.read(e.u32(DESC_VA + 0x18), 4 * n))
-        widths = e.read(e.u32(DESC_VA + 0x1c), n)
-        self.half = {chr(c): widths[i] / 32 * SCALE for i, c in enumerate(codes) if 0x20 <= c < 0x7f}
+    def __init__(self, elf_path, font_json=None):
+        """Half-width widths: from tools/build_font.py's widths.json (the English font, advance = w / 32 em),
+        else from the eboot's original table."""
+        font_json = Path(font_json or Path(__file__).resolve().parent.parent / 'build/font/widths.json')
+        if font_json.exists():
+            info = json.loads(font_json.read_text())
+            codes, widths = info['codes'], info['widths']
+        else:
+            e = VitaElf(str(elf_path))
+            n = struct.unpack('<H', e.read(DESC_VA + 0x2c, 2))[0]
+            codes = struct.unpack(f'<{n}I', e.read(e.u32(DESC_VA + 0x18), 4 * n))
+            widths = e.read(e.u32(DESC_VA + 0x1c), n)
+        self.half = {chr(c): widths[i] / (34 if font_json.exists() else 32) * SCALE
+                     for i, c in enumerate(codes) if 0x20 <= c < 0x7f and widths[i]}
 
     def char(self, c: str) -> float:
         if c in self.half:

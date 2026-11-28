@@ -124,6 +124,9 @@ def main():
         t = parse_g1t(d)["textures"][0]
         left = ink_left(decode(d, t))
         changes[i] = rebuild_g1t(d, ps4_image(p.read(mp[i]), None if a.native else (t["w"], t["h"]), left))
+    font = ROOT / 'build/font/font.g1t'          # English font page (tools/build_font.py)
+    if font.exists() and not only:
+        changes[2] = font.read_bytes()
     # other image groups: each module in tools/images_*.py has build(v, p, mp) -> {entry: new G1T bytes},
     # where v/p are the Vita (original) and PS4 LINKDATA_1ST and mp the Vita -> PS4 entry map
     import importlib

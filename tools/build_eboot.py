@@ -40,7 +40,8 @@ PATCHES = [
     ('draw',    'dbf84c00 0028 00f05781',             6, 'aff30080'),   # ldr r0,[fp,#0x4c]; cmp r0,#0; beq.w -> nop.w
     ('measure', 'd9f80c00 0028 5ed1',                 6, '5ee0'),       # ldr r0,[sb,#0xc]; cmp r0,#0; bne -> b
     ('texture', '8ded149a cded151a 0523 8ded',        8, '0423'),       # movs r3,#5 -> movs r3,#4
-    ('cell',    '00010001 0e001c00 10000900',         4, '10002000'),   # half-width cell 14,28 -> 16,32
+    # half-width page 256x256 -> 512x512, cell 14x28 -> 34x34, 16 -> 15 per row (English font, tools/build_font.py)
+    ('cell',    '00010001 0e001c00 10000900',         0, '00020002 22002200 0f00'),
     # Line-break check (1.00: 0x8131714c, r1 = next char, returns 1 = a line may break before it). Its ASCII
     # branch (50 bytes from 0x81317214, a tbb table only this function uses) breaks before almost any letter, so
     # boxes the engine wraps itself split English words. Rewritten, position-independent:
@@ -50,10 +51,36 @@ PATCHES = [
      0, '202805d011f8012c202a03d0802a03d200207047012070473028fbd2f8e7' + '00bf' * 10),
 ]
 
-# Latin glyph width: advance and quad width = size * 0.5 * w / 16; the 0.5 is a VFP immediate in the measure and
-# draw functions. textwrap_vita.SCALE (the wrap metrics) must match: 0.5 * SCALE must be a VFP immediate.
-SCALE_VMOV = {1.0: 'f6ee000a', 0.9375: 'f5ee0e0a', 0.90625: 'f5ee0d0a', 0.875: 'f5ee0c0a', 0.84375: 'f5ee0b0a',
-              0.8125: 'f5ee0a0a'}
+# Latin glyph advance and quad width = size * K * w / cell_w; K (0.5 in the game) is a VFP immediate in the measure
+# and draw functions. With 34 px cells K = 1.0 gives size * w / 34 (w from the new width table) at
+# textwrap_vita.SCALE = 1.0; other SCALEs squeeze the letters (K = SCALE).
+SCALE_VMOV = {1.0: 'f7ee000a', 0.9375: 'f6ee0e0a', 0.875: 'f6ee0c0a'}
+
+
+def apply_font(elf: bytearray, font_json):
+    """Write the new half-width width table and code list (tools/build_font.py) at the descriptor's pointers.
+    The descriptor is found through the 'cell' pattern (it starts 0x20 bytes before it)."""
+    info = json.loads(Path(font_json).read_text())
+    codes, widths = info['codes'], info['widths']
+    pat = bytes.fromhex('00020002 22002200 0f000900'.replace(' ', ''))     # after the 'cell' patch
+    hit = elf.find(pat)
+    assert hit > 0 and elf.find(pat, hit + 1) < 0
+    phoff, = struct.unpack_from('<I', elf, 28)
+    phnum, = struct.unpack_from('<H', elf, 44)
+    segs = [struct.unpack_from('<5I', elf, phoff + 32 * i)[1:5] for i in range(phnum)]   # off, va, pa, fsz
+
+    def off(va):
+        for o, v, _, fs in segs:
+            if v <= va < v + fs:
+                return o + va - v
+        raise ValueError(hex(va))
+    desc = hit - 0x20
+    codes_va, widths_va = struct.unpack_from('<II', elf, desc + 0x18)
+    n, = struct.unpack_from('<H', elf, desc + 0x2c)
+    assert n == len(codes) == len(widths)
+    co, wo = off(codes_va), off(widths_va)
+    elf[co:co + 4 * n] = struct.pack(f'<{n}I', *codes)
+    elf[wo:wo + n] = bytes(widths)
 
 
 def scale_patches(scale):
@@ -122,6 +149,7 @@ def main():
     for ver, sub in VERSIONS.items():
         src = a.dump / sub / TID
         elf = apply(bytearray((src / "eboot.bin.elf").read_bytes()), PATCHES + scale_patches(SCALE))
+        apply_font(elf, ROOT / "build/font/widths.json")
         done = apply_text(elf, table)
         print(f'{ver}: {len(done)} of {len(table)} eboot strings translated ({sum(done.values())} places)')
         out = a.out / ver
