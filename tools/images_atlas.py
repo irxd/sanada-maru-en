@@ -40,6 +40,56 @@ SPRITES = {
 }
 
 
+# Atlases with the same layout on both platforms: sprites are found automatically (clusters of visible pixels)
+# and each Vita sprite takes the PS4 sprite that overlaps it most. {(entry, texture): (region, align)}
+AUTO = {
+    (20, 1): ((0, 0, 2048, 2048), 'c'),      # officer name plates (brush) -> English plates
+}
+
+
+def find_boxes(im, region, grow=3, thr=24):
+    """Bounding boxes of clusters of visible pixels (alpha > thr, joined within `grow` px) inside region."""
+    from PIL import ImageFilter
+    a = im.crop(region).getchannel('A').point(lambda x: 255 if x > thr else 0)
+    a = a.filter(ImageFilter.MaxFilter(2 * grow + 1))
+    w, h = a.size
+    px = a.load()
+    seen = bytearray(w * h)
+    out = []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y] and not seen[y * w + x]:
+                st = [(x, y)]
+                seen[y * w + x] = 1
+                x0 = x1 = x
+                y0 = y1 = y
+                while st:
+                    cx, cy = st.pop()
+                    x0, x1, y0, y1 = min(x0, cx), max(x1, cx), min(y0, cy), max(y1, cy)
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < w and 0 <= ny < h and px[nx, ny] and not seen[ny * w + nx]:
+                            seen[ny * w + nx] = 1
+                            st.append((nx, ny))
+                if (x1 - x0) * (y1 - y0) >= 60 and x1 - x0 < 700 and y1 - y0 < 200:   # not a picture
+                    out.append((region[0] + x0, region[1] + y0, region[0] + x1 + 1, region[1] + y1 + 1))
+    return out
+
+
+def auto_pairs(vita_img, ps4_img, region, align):
+    def iou(a, b):
+        ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+        iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        inter = ix * iy
+        return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
+    vb, pb = find_boxes(vita_img, region), find_boxes(ps4_img, region)
+    out = []
+    for b in vb:
+        best = max(pb, key=lambda c: iou(b, c), default=None)
+        if best is not None and iou(b, best) > 0.3:
+            out.append((b, best, align))
+    return out
+
+
 def fit(im, size, align):
     box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
     if box:
@@ -78,12 +128,16 @@ def patch_texture(d: bytes, t, sprites, ps4_img):
 
 def build(v, p, mp):
     out = {}
-    for (entry, k), sprites in sorted(SPRITES.items()):
+    for key in sorted(set(SPRITES) | set(AUTO)):
+        entry, k = key
         d = out.get(entry) or v.read(entry)
         dp = p.read(mp[entry])
         t = parse_g1t(d)['textures'][k]
         tp = parse_g1t(dp)['textures'][k]
         ps4 = decode(dp, tp, ps4=True).resize((t['w'], t['h']), Image.LANCZOS)
+        sprites = list(SPRITES.get(key, []))
+        if key in AUTO:
+            sprites += auto_pairs(decode(d, t), ps4, *AUTO[key])
         new = patch_texture(d, t, sprites, ps4)
         s = data_start(d, t)
         out[entry] = d[:s] + new + d[s + len(new):]
