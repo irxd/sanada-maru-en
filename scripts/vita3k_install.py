@@ -7,7 +7,7 @@
              ux0/app and needs the license for the encrypted sce_module files)
 --v100       game version 1.00 (no update files, 1.00 eboot)
 --original   put the unpatched game files back instead of the patched ones
-Without --base, only the files in build/rePatch/PCSG00954 are copied (files the 1.00 game doesn't load, such as
+Without --base, only the files in build/rePatch/PCSG00954 and build/eboot/<ver>/eboot.bin are copied (files the 1.00 game doesn't load, such as
 Data/_ForPatch, are skipped with --v100).
 """
 import argparse
@@ -41,6 +41,14 @@ def main():
             shutil.copytree(src, app, dirs_exist_ok=True)
         elf = (ROOT / 'dump/eboot' / ('app' if a.v100 else 'patch') / TID / 'eboot.bin.elf').read_bytes()
         (app / 'eboot.bin').write_bytes(make_fself(elf, compress=False))
+    built = ROOT / 'build/eboot' / ('100' if a.v100 else '105') / 'eboot.bin'
+    if built.is_file() and not a.original:
+        shutil.copyfile(built, app / 'eboot.bin')
+        print(f'patched eboot.bin ({built.parent.name})')
+    elif a.original and not a.base:
+        elf = (ROOT / 'dump/eboot' / ('app' if a.v100 else 'patch') / TID / 'eboot.bin.elf').read_bytes()
+        (app / 'eboot.bin').write_bytes(make_fself(elf, compress=False))
+        print('restored eboot.bin')
         lic = a.ux0 / 'license' / TID / f'{CONTENT_ID}.rif'
         lic.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / 'dump/app' / TID / 'sce_sys/package/work.bin', lic)
