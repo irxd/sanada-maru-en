@@ -147,7 +147,7 @@ def load_own():
 
 class Translator:
     def __init__(self, own):
-        self.own, self.official = own, {}
+        self.own, self.official, self.by_body = own, {}, {}
         self.used_own = set()
         self.stats = collections.Counter()
         self.report = []
@@ -155,9 +155,11 @@ class Translator:
     def learn(self, ja, en):
         if body(en).strip().lower() not in DUMMY:
             self.official.setdefault(ja, collections.Counter())[vita_icons(en)] += 1
+            # also by the text without the battle-line frame (same line, other speaker/voice id)
+            self.by_body.setdefault(body(ja), collections.Counter())[vita_icons(en)] += 1
 
     def best(self, ja):
-        c = self.official.get(ja)
+        c = self.official.get(ja) or self.by_body.get(body(ja))
         return c.most_common(1)[0][0] if c else None
 
     def __call__(self, where, ja, twin):
