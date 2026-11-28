@@ -67,6 +67,17 @@ class Cont:
 
 
 @dataclass
+class WList:
+    """String list whose size field is not the byte length (battle messages): each child is UTF-8 text + two NULs,
+    size = Shift-JIS length + 1 on the Japanese Vita, character count + 1 on the PS4 English. The game reads up to
+    the NUL. Unchanged strings keep their size; changed ones get UTF-8 length + 1 (never smaller than the text)."""
+    kids: list           # Str (tail = b'\\0\\0')
+    sizes: list          # original size fields
+    origs: list          # original texts
+    tail: bytes
+
+
+@dataclass
 class Zip:
     node: object         # chunked-zlib wrapper around a node
     orig: bytes          # original compressed bytes (reused when the inner node is unchanged)
@@ -110,6 +121,38 @@ def _container(d: bytes):
     return spans
 
 
+def _wide_list(d: bytes):
+    if len(d) < 16:
+        return None
+    n, = struct.unpack_from('<I', d)
+    if not 0 < n < 20000 or 4 + 8 * n > len(d):
+        return None
+    hdr = [struct.unpack_from('<II', d, 4 + 8 * k) for k in range(n)]
+    if hdr[0][0] != 4 + 8 * n:
+        return None
+    texts, pads = [], []
+    for k, (o, s) in enumerate(hdr):
+        e = d.find(b'\0\0', o)
+        if e <= o or s == 0:
+            return None
+        nxt = hdr[k + 1][0] if k + 1 < n else e + 2
+        if nxt < e + 2 or d[e:nxt].strip(b'\0'):      # 2+ NULs before the next string (Vita: always 2)
+            return None
+        pads.append(d[e:nxt])
+        t = d[o:e]
+        if b'\0' in t:
+            return None
+        try:
+            t.decode('utf-8')
+        except UnicodeDecodeError:
+            return None
+        if s > len(t) + 1:
+            return None
+        texts.append(t)
+    end = hdr[-1][0] + len(texts[-1]) + 2
+    return WList([Str(t, p) for t, p in zip(texts, pads)], [s for _, s in hdr], list(texts), d[end:])
+
+
 def _table(d: bytes):
     if len(d) < 0x28 or d[:12] != b'\1\0\0\0\1\0\0\0\x20\0\0\0':
         return None
@@ -142,6 +185,9 @@ def parse(d: bytes, depth=0):
         t = _table(d)
         if t is not None:
             return t
+        w = _wide_list(d)
+        if w is not None:
+            return w
         spans = _container(d)
         if spans is not None:
             kids = [None if sp is None else d[sp[0]:sp[0] + sp[1]] for sp in spans]
@@ -175,6 +221,16 @@ def build(node) -> bytes:
         return node.orig if inner == node.inner else chunk(inner)
     if isinstance(node, Table):
         return build_table(node)
+    if isinstance(node, WList):
+        n = len(node.kids)
+        pos = 4 + 8 * n
+        head, body = [struct.pack('<I', n)], []
+        for k, s, o in zip(node.kids, node.sizes, node.origs):
+            size = s if k.text == o else len(k.text) + 1
+            head.append(struct.pack('<II', pos, size))
+            body.append(k.text + k.tail)
+            pos += len(k.text) + len(k.tail)
+        return b''.join(head + body) + node.tail
     if isinstance(node, Cont):
         n = len(node.kids)
         pos = 4 + 8 * n
@@ -229,7 +285,7 @@ def strings(node, path=''):
     """Yield (path, holder, key) for every string: holder[key] is the bytes. Table lines give two keys."""
     if isinstance(node, Zip):
         yield from strings(node.node, path)
-    elif isinstance(node, Cont):
+    elif isinstance(node, (Cont, WList)):
         for i, k in enumerate(node.kids):
             if isinstance(k, Str):
                 yield f'{path}/{i}', k, 'text'
