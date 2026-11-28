@@ -1,8 +1,8 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **Phase 3/4** (2026-11-28). The English text port works in Vita3K on 1.00 and 1.05: 42,113 strings in
-official English, proportional font via 4 eboot edits, word wrap. Next: images, eboot strings, line overflows.
-Details: notes/formats.md (archives, text), notes/font.md (font, eboot, 1.05 override table).
+Status: **text fully translated** (2026-11-28). 42,924 strings in official English, 3,554 own translations (Vita-only
+lines, untranslated battles, 1,296 biographies), 219 eboot strings; only developer placeholders stay Japanese.
+Proportional font and word wrap work in Vita3K (1.00 and 1.05). Next: images (Phase 4), line overflows, release.
 
 ## Goal
 
@@ -58,7 +58,8 @@ patcher, and an optional English home-screen name.
 - [x] Checks (printf, numbered references, control codes, button icons, "Dummy"); a failed check keeps the
       Japanese and goes to `work/build_text_report.tsv`. ○/✕ icons swapped back (Japan confirms with ○)
 - [x] Official English of the same Japanese elsewhere; `text/own/*.json` (sha1 keys) for own translations
-- [ ] Own translations for the real Vita-only lines (button guides, help); decision on the biographies
+- [x] Own translations (`text/own/*.json`): Vita-only lines, battles left Japanese on the PS4, 1,296 biographies
+      (translated by two agents with the official glossary)
 - [x] 1.00 and 1.05: LINKDATA_1ST for both + the 25 `_ForPatch` text files for 1.05 (paired via the eboot's
       override table)
 
@@ -70,14 +71,15 @@ patcher, and an optional English home-screen name.
 - [ ] Optional: ō Ō ū é glyphs (currently o O u e)
 
 ### Phase 4: Images and movies
-- [ ] Textures are G1T (GT1G); PS4 English textures are BC3 PS4-tiled (font agent decoded them). Copy English
+- [ ] Survey done (scratchpad): same-size textures that differ cluster in 1ST 9187-9189, 9201; PS4 often has
+      higher-res textures. Textures are G1T (GT1G); PS4 English textures are BC3 PS4-tiled (font agent decoded them). Copy English
       sprites from the PS4 (SGM `build_images.py` approach)
 - [ ] Title menu (はじめから…), screen headers (環境設定), image buttons (設定完了), chapter cards, HUD labels
 - [ ] Cutscene subtitles (tables or burned-in)
 
 ### Phase 5: Eboot text
-- [ ] Japanese strings in the eboot rodata (697 in 1.00, 707 in 1.05; ~340 are name keys), patched in place per
-      version (Battride `build_eboot.py` approach)
+- [x] 219 eboot strings (mini-games, dialogs, 1.05 fixes) in place from `text/eboot.json`; officer names and event
+      titles stay (keyword tables for glossary links)
 
 ### Phase 6: Release
 - [ ] `make_release.py`: build for each game version, xdelta, round-trip check, zip, web patcher manifest
