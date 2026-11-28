@@ -1,0 +1,90 @@
+"""English sprites inside UI atlases (textures holding many sprites, cut out by fixed rectangles).
+
+The PS4 atlases are twice the size and often arranged differently, so each Japanese sprite is replaced one by one:
+the PS4 English sprite (rectangle given in Vita-scale coordinates, i.e. on the PS4 texture scaled to the Vita size)
+is cropped to its visible pixels and fitted into the Vita sprite's rectangle, which is cleared first. Texture sizes
+and sprite rectangles never change; only the DXT5 blocks that touch a changed rectangle are re-encoded.
+
+SPRITES: {(entry, texture): [(vita_rect, ps4_rect, align), ...]}, rects as (x0, y0, x1, y1), align 'l'/'c'/'r'.
+build(v, p, mp) is called by tools/build_images.py.
+"""
+import struct
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).parent))
+from g1t import parse_g1t                                  # noqa: E402
+from ps4tex import decode, data_start                      # noqa: E402
+from dxt import unswizzle_blocks, swizzle_blocks, encode_dxt5_block   # noqa: E402
+
+SQUEEZE = 0.6
+
+SPRITES = {
+    # title screen (1ST 13): menu words, normal (grey) and selected (orange); copyright line.
+    # The logo and 'Press start button' stay (the PS4 one says 'Press touch pad button').
+    (13, 0): [
+        ((461, 599, 555, 621), (497, 596, 590, 614), 'c'),    # はじめから -> New Game
+        ((461, 635, 555, 658), (506, 632, 581, 650), 'c'),    # つづきから -> Continue
+        ((461, 670, 557, 694), (737, 668, 831, 686), 'c'),    # データ共有 -> Share Data
+        ((585, 596, 687, 625), (621, 593, 719, 617), 'c'),    # selected
+        ((585, 631, 687, 661), (629, 629, 710, 653), 'c'),
+        ((585, 667, 688, 697), (859, 665, 960, 689), 'c'),
+        ((706, 638, 821, 662), (751, 632, 840, 650), 'c'),    # ダウンロード -> Download
+        ((724, 675, 802, 698), (728, 704, 840, 726), 'c'),    # 終章から -> From Epilogue
+        ((832, 635, 952, 665), (875, 629, 969, 653), 'c'),    # selected
+        ((849, 672, 933, 701), (851, 701, 969, 729), 'c'),
+        ((48, 736, 553, 773), (37, 692, 684, 725), 'l'),      # copyright
+    ],
+}
+
+
+def fit(im, size, align):
+    box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+    if box:
+        im = im.crop(box)
+    w, h = size
+    if im.width > w:
+        im = im.resize((max(1, round(im.width * max(SQUEEZE, w / im.width))), im.height), Image.LANCZOS)
+    if im.width > w or im.height > h:
+        k = min(w / im.width, h / im.height)
+        im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    x = {'l': 0, 'c': (w - im.width) // 2, 'r': w - im.width}[align]
+    return im, (x, (h - im.height) // 2)
+
+
+def patch_texture(d: bytes, t, sprites, ps4_img):
+    """Return new raw texture data (Vita-swizzled DXT5) with the sprites replaced."""
+    assert t['fmt'] == 0x12, 'only DXT5 atlases are handled'
+    w, h = t['w'], t['h']
+    s = data_start(d, t)
+    blocks = bytearray(unswizzle_blocks(d[s:s + w * h], w, h, 16))
+    im = decode(d, t)
+    touched = set()
+    for vr, pr, align in sprites:
+        x0, y0, x1, y1 = vr
+        im.paste(Image.new('RGBA', (x1 - x0, y1 - y0), (0, 0, 0, 0)), (x0, y0))
+        art, (dx, dy) = fit(ps4_img.crop(pr), (x1 - x0, y1 - y0), align)
+        im.alpha_composite(art, (x0 + dx, y0 + dy))
+        touched |= {(bx, by) for by in range(y0 // 4, (y1 + 3) // 4) for bx in range(x0 // 4, (x1 + 3) // 4)}
+    px = im.load()
+    bw = w // 4
+    for bx, by in touched:
+        blk = [px[bx * 4 + x, by * 4 + y] for y in range(4) for x in range(4)]
+        blocks[(by * bw + bx) * 16:(by * bw + bx + 1) * 16] = encode_dxt5_block(blk)
+    return swizzle_blocks(bytes(blocks), w, h, 16)
+
+
+def build(v, p, mp):
+    out = {}
+    for (entry, k), sprites in sorted(SPRITES.items()):
+        d = out.get(entry) or v.read(entry)
+        dp = p.read(mp[entry])
+        t = parse_g1t(d)['textures'][k]
+        tp = parse_g1t(dp)['textures'][k]
+        ps4 = decode(dp, tp, ps4=True).resize((t['w'], t['h']), Image.LANCZOS)
+        new = patch_texture(d, t, sprites, ps4)
+        s = data_start(d, t)
+        out[entry] = d[:s] + new + d[s + len(new):]
+    return out
