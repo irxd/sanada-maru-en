@@ -113,15 +113,29 @@ def main():
     tmp = src.with_suffix('.tmp')
     v = LinkData(src)
     p = LinkData(Path(a.ps4) / 'LINKDATA_ENG_1ST.BIN')
-    idx = [int(x) for x in a.only.split(',') if x] or [i for lo, hi in RANGES for i in range(lo, hi + 1)]
+    only = {int(x) for x in a.only.split(',') if x}
     changes = {}
-    for i in idx:
+    for i in [i for lo, hi in RANGES for i in range(lo, hi + 1)]:
+        if only and i not in only:
+            continue
         d = v.read(i)
         if d[:4] != b'GT1G' or i not in mp:
             continue
         t = parse_g1t(d)["textures"][0]
         left = ink_left(decode(d, t))
         changes[i] = rebuild_g1t(d, ps4_image(p.read(mp[i]), None if a.native else (t["w"], t["h"]), left))
+    # other image groups: each module in tools/images_*.py has build(v, p, mp) -> {entry: new G1T bytes},
+    # where v/p are the Vita (original) and PS4 LINKDATA_1ST and mp the Vita -> PS4 entry map
+    import importlib
+    orig = LinkData(ROOT / 'decrypted/app' / TID / 'Data/LINKDATA_1ST.BIN')
+    for f in sorted(Path(__file__).parent.glob('images_*.py')):
+        mod = importlib.import_module(f.stem)
+        got = {i: b for i, b in mod.build(orig, p, mp).items() if not only or i in only}
+        clash = set(got) & set(changes)
+        if clash:
+            raise SystemExit(f'{f.name}: entries already replaced by another group: {sorted(clash)[:10]}')
+        changes.update(got)
+        print(f'{f.stem}: {len(got)} textures')
     rewrite(v, tmp, changes)
     v.f.close()
     tmp.replace(src)
