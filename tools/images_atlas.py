@@ -37,6 +37,23 @@ SPRITES = {
         ((849, 672, 933, 701), (851, 701, 969, 729), 'c'),
         ((48, 736, 553, 773), (37, 692, 684, 725), 'l'),      # copyright
     ],
+    # HUD / common atlas (1ST 5, texture 2), approximate rects ('~' = tighten to the visible pixels)
+    (5, 2): [
+        ((3, 607, 98, 638), (872, 582, 990, 618), '~c'),      # (-)待機 -> (-)Wait
+        ((3, 640, 62, 667), (930, 638, 984, 668), '~c'),      # はい (grey) -> Yes
+        ((172, 638, 224, 670), (343, 648, 392, 674), '~c'),   # はい (red) -> Yes
+        ((452, 640, 518, 667), (796, 647, 838, 672), '~c'),   # いいえ (grey) -> No
+        ((887, 640, 962, 672), (417, 653, 458, 680), '~c'),   # いいえ (red) -> No
+        ((492, 600, 590, 634), (497, 593, 608, 624), '~c'),   # 護衛 -> Protect
+        ((612, 596, 698, 624), (707, 596, 793, 624), '~c'),   # 合戦中 -> In Battle
+        ((709, 596, 792, 624), (238, 600, 327, 630), '~c'),   # 探索中 -> Exploring
+        ((812, 596, 908, 627), (238, 568, 348, 599), '~c'),   # 任意 -> Free
+        ((872, 568, 968, 597), (607, 596, 707, 624), '~c'),   # 城下町 -> Castle Town
+        ((432, 666, 522, 682), (626, 668, 718, 686), '~c'),   # メイン -> Hero
+        ((677, 670, 763, 687), (732, 676, 818, 694), '~c'),   # パートナー -> Companion
+        ((572, 651, 636, 676), (473, 666, 547, 690), '~c'),   # 一手 badge -> STRATAGEM
+        # season bars (夏/秋/冬) stay: they include a picture and the PS4 bars are shaped differently
+    ],
     # battle feedback (1ST 7). The 勝利/敗北/失敗/終了 stamps are pairs of single-kanji sprites on the Vita but
     # whole words on the PS4 (another layout): left as they are for now.
     (7, 0): [
@@ -111,6 +128,15 @@ def fit(im, size, align):
     return im, (x, (h - im.height) // 2)
 
 
+def tighten(img, rect, pad=1):
+    """Shrink an approximate rectangle to the visible pixels inside it (plus `pad`)."""
+    box = img.crop(rect).getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+    if not box:
+        return rect
+    return (max(rect[0], rect[0] + box[0] - pad), max(rect[1], rect[1] + box[1] - pad),
+            min(rect[2], rect[0] + box[2] + pad), min(rect[3], rect[1] + box[3] + pad))
+
+
 def patch_texture(d: bytes, t, sprites, ps4_img):
     """Return new raw texture data (Vita-swizzled DXT5) with the sprites replaced."""
     assert t['fmt'] == 0x12, 'only DXT5 atlases are handled'
@@ -120,6 +146,9 @@ def patch_texture(d: bytes, t, sprites, ps4_img):
     im = decode(d, t)
     touched = set()
     for vr, pr, align in sprites:
+        if align.startswith('~'):          # approximate rectangles: tighten both to the visible pixels
+            align = align[1:]
+            vr, pr = tighten(im, vr), tighten(ps4_img, pr)
         x0, y0, x1, y1 = vr
         im.paste(Image.new('RGBA', (x1 - x0, y1 - y0), (0, 0, 0, 0)), (x0, y0))
         art, (dx, dy) = fit(ps4_img.crop(pr), (x1 - x0, y1 - y0), align)
