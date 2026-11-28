@@ -82,11 +82,15 @@ patcher, and an optional English home-screen name.
 - [ ] Optional: ō Ō ū é glyphs (currently o O u e)
 
 ### Phase 4: Images and movies
-- [ ] Survey done (scratchpad): same-size textures that differ cluster in 1ST 9187-9189, 9201; PS4 often has
-      higher-res textures. Textures are G1T (GT1G); PS4 English textures are BC3 PS4-tiled (font agent decoded them). Copy English
-      sprites from the PS4 (SGM `build_images.py` approach)
-- [ ] Title menu (はじめから…), screen headers (環境設定), image buttons (設定完了), chapter cards, HUD labels
-- [ ] Cutscene subtitles (tables or burned-in)
+- [x] Texture format: G1T (GT1G), Vita DXT1/DXT5 Morton-swizzled; PS4 = 2x size, BC tiled (`tools/ps4tex.py`)
+- [x] Texture sizes and sprite positions must not change (the layout draws each texture into a fixed rectangle;
+      a narrower texture was stretched). Compressed entries need the zero-size end chunk (else the game hangs)
+- [x] 172 menu labels (1ST 2616-2787) from the PS4 art (`tools/build_images.py`), checked in Vita3K
+- [ ] Page images: tutorial screenshots, manual pages, character cards (`tools/images_pages.py`, agent)
+- [ ] Atlases: title menu (1ST 13), screen headers (環境設定), other UI atlases, map names
+      (`tools/images_atlas.py`, agent). Some atlases are Japanese on the PS4 too: drawn in English
+- [x] Movies: only LOGO_CAUTION has burned-in Japanese (also on PS4): English card (`tools/build_movies.py`);
+      M00-M27 / SC00-SC06 have no burned-in text; ENDING credits stay Japanese
 
 ### Phase 5: Eboot text
 - [x] 219 eboot strings (mini-games, dialogs, 1.05 fixes) in place from `text/eboot.json`; officer names and event
