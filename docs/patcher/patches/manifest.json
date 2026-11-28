@@ -1,0 +1,502 @@
+{
+ "version": "0.1.0",
+ "titleId": "PCSG00954",
+ "files": [
+  {
+   "patch": "Data/LINKDATA_1ST.BIN.xdelta",
+   "group": "data",
+   "gameVersion": null,
+   "source": {
+    "name": "LINKDATA_1ST.BIN",
+    "path": "Data/LINKDATA_1ST.BIN",
+    "size": 947361792,
+    "sha1": "09de33ae453194135f2f6805a98a35280c46f747"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/LINKDATA_1ST.BIN",
+    "size": 947378176,
+    "sha1": "6d73ac7e258811ead94b71682c9963f71fe41f54"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Basecamp/SCPACK/BC03_02.bin.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "BC03_02.bin",
+    "path": "Data/_ForPatch/Basecamp/SCPACK/BC03_02.bin",
+    "size": 10456,
+    "sha1": "3117dab5d5a6603cf7695610bb668a115384733f"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Basecamp/SCPACK/BC03_02.bin",
+    "size": 10256,
+    "sha1": "e7f68505fc9b562e54ca7bb52cb9ccb9e28e36b5"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Basecamp/SCPACK/BC03_03.bin.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "BC03_03.bin",
+    "path": "Data/_ForPatch/Basecamp/SCPACK/BC03_03.bin",
+    "size": 16244,
+    "sha1": "f73f12dc1a97d11469dac9fbc6863c0788a924ee"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Basecamp/SCPACK/BC03_03.bin",
+    "size": 15740,
+    "sha1": "ff0ccf15106ac7dc327a1b5b58604f80796e28eb"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Basecamp/SCPACK/SB001.bin.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SB001.bin",
+    "path": "Data/_ForPatch/Basecamp/SCPACK/SB001.bin",
+    "size": 17792,
+    "sha1": "76c003a69b5d0e50061c2a2bb280dcd3f251cc74"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Basecamp/SCPACK/SB001.bin",
+    "size": 17100,
+    "sha1": "edb95fe296d033fe882dd390036e813de6a2cb64"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Data/DataString_Tips.bin.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "DataString_Tips.bin",
+    "path": "Data/_ForPatch/Data/DataString_Tips.bin",
+    "size": 152628,
+    "sha1": "62b030832b2d65abb9cd723b78e8a67dda2770ab"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Data/DataString_Tips.bin",
+    "size": 214090,
+    "sha1": "67fd53f54136ee7648fcbe80e915e082e46dd97c"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/DS040.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "DS040.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/DS040.BIN",
+    "size": 14936,
+    "sha1": "476bf57919877899d3b95f6597b6c76ee6269f2e"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/DS040.BIN",
+    "size": 15156,
+    "sha1": "f668f793a350fdcd1a01b0e5e9e87b513c4cef7b"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC001_02.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC001_02.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC001_02.BIN",
+    "size": 30548,
+    "sha1": "7696d2f4550ba424c10bc11ed17f68707f15bdf8"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC001_02.BIN",
+    "size": 30844,
+    "sha1": "9f5ef507e519fe4d67486431b6a34b0398f55d1b"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC003_01.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC003_01.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC003_01.BIN",
+    "size": 43352,
+    "sha1": "6cab11eb81e9bb6d255c3a331b9fa9bbd9d042c8"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC003_01.BIN",
+    "size": 43740,
+    "sha1": "ffcccbcea147e3320e9173a2166b9ee1a9060325"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC003_04.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC003_04.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC003_04.BIN",
+    "size": 30548,
+    "sha1": "979d72197a2beac060a202dba2c31e6ca07bd7a0"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC003_04.BIN",
+    "size": 30660,
+    "sha1": "eb9c16783912bbd098494d06e2fbe799221e1779"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC005_01.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC005_01.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC005_01.BIN",
+    "size": 30404,
+    "sha1": "b1091dca42bb95f1321c621e3c5cfb3665b1c3b9"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC005_01.BIN",
+    "size": 30592,
+    "sha1": "1ddabfb32477d7595c5d20a15351ac99c187d37f"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC006_02.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC006_02.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC006_02.BIN",
+    "size": 35588,
+    "sha1": "1c9563cbe22e8c4ece22bcbdadd358f8d107063e"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC006_02.BIN",
+    "size": 36052,
+    "sha1": "bb6e88afa40c7f091fbfb0f9ddf3e6b50e515284"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC006_04.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC006_04.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC006_04.BIN",
+    "size": 32824,
+    "sha1": "e6a56cef5c7d048add75afc7e1cc444eb30e66d9"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC006_04.BIN",
+    "size": 33064,
+    "sha1": "c7f2141ef17d088a4e9c247aed9bbe77bc357763"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC007_01.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC007_01.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC007_01.BIN",
+    "size": 37364,
+    "sha1": "366bbfc764b9d32d7e97bcd662c6353e56e7fbb2"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC007_01.BIN",
+    "size": 37224,
+    "sha1": "23d87199e94f0e71744533681784a213a573830b"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC009_00.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC009_00.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC009_00.BIN",
+    "size": 47960,
+    "sha1": "8296c4b3d8b0838bdfc36c2b0c47872b7e9e855b"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_00.BIN",
+    "size": 48564,
+    "sha1": "389cff4e54c24523e52d66b4b181e3a48a4901bf"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC009_03.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC009_03.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC009_03.BIN",
+    "size": 66056,
+    "sha1": "3d407f1e9dd40b951beadbf815bedc93fa69bff7"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_03.BIN",
+    "size": 66672,
+    "sha1": "9d8f0896e8490db57f5ca4d2b7c1a8420b9a0f31"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC009_04.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC009_04.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC009_04.BIN",
+    "size": 23292,
+    "sha1": "4a3edd9a65239aa4fcc8e8c2e0cf392dd35aaa0a"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_04.BIN",
+    "size": 23400,
+    "sha1": "ca0a782195e370004ffcb49cf50c53f599b4bc77"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC009_05.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC009_05.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC009_05.BIN",
+    "size": 36976,
+    "sha1": "d87bf18338f1d5a25aecea512e37223c698bd499"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_05.BIN",
+    "size": 37544,
+    "sha1": "0961b403ae4c2cfa2c44924bdbd95c251e9af8cf"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC011_01.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC011_01.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC011_01.BIN",
+    "size": 60708,
+    "sha1": "0355abc69e48b8ac941b676b54ca558f9a9ac888"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_01.BIN",
+    "size": 61364,
+    "sha1": "96933f879a32993d3cfdf768a3c53b15c8d3e1db"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC011_02.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC011_02.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC011_02.BIN",
+    "size": 45320,
+    "sha1": "b25070a36282b1fbba3757feea05ddca36ad8894"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_02.BIN",
+    "size": 46052,
+    "sha1": "9381420a8897ccf2ad80380bfb070fd6f1bf1bbe"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC011_04.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC011_04.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC011_04.BIN",
+    "size": 67216,
+    "sha1": "56ee80c81dca8f046eb9a9b0ed8b0b0fec749677"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_04.BIN",
+    "size": 68192,
+    "sha1": "ee421c7fcb22456ecaf5b72bd0306d95674bbab2"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC013_00.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC013_00.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC013_00.BIN",
+    "size": 28888,
+    "sha1": "91623b7a9451bb57dd281d661f44c7cff39d2224"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_00.BIN",
+    "size": 29196,
+    "sha1": "108a31e5f32671d58f80a9c2f05284a423015ab5"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC013_01.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC013_01.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC013_01.BIN",
+    "size": 22208,
+    "sha1": "7ab4eacdbb442ee4b3355d618719b90a4c98b439"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_01.BIN",
+    "size": 22560,
+    "sha1": "b3afe897fab389e27963dc3b24ee7c753a5519cd"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC013_02.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC013_02.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC013_02.BIN",
+    "size": 41000,
+    "sha1": "117ef58ad26012e2ed0c4498cf5fbeaf18bbf135"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_02.BIN",
+    "size": 41800,
+    "sha1": "3cb95bb1ba375a57f2a6000c7c86efb97c6efe5d"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC015_00.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC015_00.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC015_00.BIN",
+    "size": 32136,
+    "sha1": "c693507c723e8ea0e949d44790126c3c48d87e4c"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_00.BIN",
+    "size": 32560,
+    "sha1": "785b616d520f36e8b47be22368fb286b075a184e"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC015_01.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC015_01.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC015_01.BIN",
+    "size": 36392,
+    "sha1": "007a9fac521b354f1be5178342fa0db1d4e7209e"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_01.BIN",
+    "size": 37324,
+    "sha1": "5de06e54e7e779d8e4a88713a093095ead6085a3"
+   }
+  },
+  {
+   "patch": "Data/_ForPatch/Scenario/JP/SC015_02.BIN.xdelta",
+   "group": "update",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "SC015_02.BIN",
+    "path": "Data/_ForPatch/Scenario/JP/SC015_02.BIN",
+    "size": 38268,
+    "sha1": "aa1d63bef6637baa265528d091f5f72fdcc64142"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_02.BIN",
+    "size": 38724,
+    "sha1": "8b7a52c0055e140dc46db4509b6d181171b122f4"
+   }
+  },
+  {
+   "patch": "MOVIE/LOGO_CAUTION.mp4.xdelta",
+   "group": "movie",
+   "gameVersion": null,
+   "source": {
+    "name": "LOGO_CAUTION.mp4",
+    "path": "MOVIE/LOGO_CAUTION.mp4",
+    "size": 850260,
+    "sha1": "c4cdcce19a54e29ae39f9d51b5619b5335cd72b1"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/MOVIE/LOGO_CAUTION.mp4",
+    "size": 510473,
+    "sha1": "fbf71df3b2e8a279b6888adaea005e53fa498fdc"
+   }
+  },
+  {
+   "patch": "MOVIE/LOGO_KT.mp4.xdelta",
+   "group": "movie",
+   "gameVersion": null,
+   "source": {
+    "name": "LOGO_KT.mp4",
+    "path": "MOVIE/LOGO_KT.mp4",
+    "size": 476908,
+    "sha1": "62b61313b6fe4920a1faeda29f350d8e08bb9156"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/MOVIE/LOGO_KT.mp4",
+    "size": 314967,
+    "sha1": "374287f0980b99b8a607173d2f4da7f5ff563dbd"
+   }
+  },
+  {
+   "patch": "MOVIE/ENDING.mp4.xdelta",
+   "group": "movie",
+   "gameVersion": null,
+   "source": {
+    "name": "ENDING.mp4",
+    "path": "MOVIE/ENDING.mp4",
+    "size": 51886712,
+    "sha1": "4747d2d0545c55e6d09a0fec9133204d67fc22b6"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/MOVIE/ENDING.mp4",
+    "size": 50898768,
+    "sha1": "8569acd9512a94b69ca3be8264956af478909833"
+   }
+  },
+  {
+   "patch": "eboot_v1.00.xdelta",
+   "group": "eboot",
+   "gameVersion": "1.00",
+   "source": {
+    "name": "eboot.bin.elf",
+    "path": "eboot.bin.elf",
+    "size": 7441608,
+    "sha1": "8f9a8b433195596a542419aaf2ed7ea94f4436bb"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/eboot.bin",
+    "size": 7445704,
+    "sha1": "d10aefc5bbf5c21cfccb2c936b85b4d86f79cc9b"
+   }
+  },
+  {
+   "patch": "eboot_v1.05.xdelta",
+   "group": "eboot",
+   "gameVersion": "1.05",
+   "source": {
+    "name": "eboot.bin.elf",
+    "path": "eboot.bin.elf",
+    "size": 7453464,
+    "sha1": "0aec7eceaa5922c1baad5ae24fe948704a0c87c2"
+   },
+   "target": {
+    "path": "rePatch/PCSG00954/eboot.bin",
+    "size": 7457560,
+    "sha1": "4180a4526101dbf8e857f0a348c2ccb7b57d2ca3"
+   }
+  }
+ ]
+}
