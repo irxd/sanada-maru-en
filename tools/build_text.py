@@ -31,16 +31,31 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from linkdata import LinkData, rewrite                     # noqa: E402
-from kttext import parse, build, strings, get, put, has_jp  # noqa: E402
+from kttext import parse, build, strings, get, put, has_jp, Zip, Cont, WList  # noqa: E402
 from textwrap_vita import Metrics, fixup                     # noqa: E402
 
 
-def fill(tr, metrics, where, items, twins):
+# Text boxes shared by every battle script (Cont of 8 children): child 2 = battle messages (center banner),
+# child 3 = battle dialogue. Both are 2 lines; widths = 99th percentile of the Japanese lines over all battles
+# (a single script's own lines are often much shorter than the box).
+BATTLE_BOXES = {'/2': (21.0, 2), '/3': (24.0, 2)}
+
+
+def battle_boxes(node):
+    n = node.node if isinstance(node, Zip) else node
+    if isinstance(n, Cont) and len(n.kids) == 8 and isinstance(n.kids[2], WList):
+        return BATTLE_BOXES
+    return {}
+
+
+def fill(tr, metrics, where, items, twins, boxes=None):
     """Translate the Japanese strings `items` of one entry/file and wrap them.
 
     Strings are grouped by their parent (one list or table = one kind of text box). A group's wrap width is its
     widest Japanese line among multi-line strings, and its line limit the most lines a Japanese string has.
-    Single-line Japanese strings (labels, names) are not wrapped."""
+    Single-line Japanese strings (labels, names) are not wrapped. `boxes` = {parent: (width, lines)} for known
+    boxes, where every string is wrapped."""
+    boxes = boxes or {}
     groups = {}
     for path, h, k in items:
         groups.setdefault(path.rsplit('/', 1)[0], []).append((path, h, k))
@@ -49,12 +64,18 @@ def fill(tr, metrics, where, items, twins):
         multi = [j for j in jas if '\n' in j]
         limit = max((metrics.width(line) for j in multi for line in j.split('\n')), default=None)
         max_lines = max((j.count('\n') + 1 for j in jas), default=1)
+        fixed = parent in boxes
+        if fixed:
+            limit, max_lines = boxes[parent]
+        elif '/t' in group[0][0] and limit:
+            # event/scenario text box (string tables): Japanese lines use up to 3 rows and ~27 em
+            limit, max_lines = max(limit, 25.0), max(max_lines, 3)
         for (path, h, k), ja in zip(group, jas):
             en = tr(f'{where}{path}', get(h, k), twins.get(path))
             if en is None:
                 continue
             s = fixup(en.decode('utf-8'))
-            if '\n' in ja and limit:
+            if ('\n' in ja or fixed) and limit:
                 s = metrics.wrap(s, limit)
                 if s.count('\n') + 1 > max_lines:
                     tr.report.append(f'{where}{path}\tLINES {s.count(chr(10)) + 1} > {max_lines}\t{limit:.1f} em\t{s!r}')
@@ -224,7 +245,7 @@ def main():
     # pass 2: translate
     changes = {}
     for i, d, node, items, twins in work:
-        fill(tr, metrics, f'1ST:{i}', items, twins)
+        fill(tr, metrics, f'1ST:{i}', items, twins, battle_boxes(node))
         out = build(node)
         if out != d:
             changes[i] = out
@@ -239,7 +260,7 @@ def main():
         node = parse(d)
         twins = {path: get(h, k) for path, h, k in strings(parse(p.read(mp[entry])))} if entry in mp else {}
         items = [(path, h, k) for path, h, k in strings(node) if has_jp(get(h, k))]
-        fill(tr, metrics, f'_ForPatch/{rel}', items, twins)
+        fill(tr, metrics, f'_ForPatch/{rel}', items, twins, battle_boxes(node))
         dst = out_dir / '_ForPatch' / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(build(node))
