@@ -1,8 +1,16 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **text fully translated** (2026-11-28). 42,924 strings in official English, 3,554 own translations (Vita-only
-lines, untranslated battles, 1,296 biographies), 219 eboot strings; only developer placeholders stay Japanese.
-Proportional font and word wrap work in Vita3K (1.00 and 1.05). Next: images (Phase 4), line overflows, release.
+Status: **text done, ready for a hardware test** (2026-11-28). All text in English (official + own translations),
+Latin at 84% width, pre-wrapped to measured box sizes, no known line overflows, engine wraps only between words.
+Next: hardware test by the user, then images (Phase 4) and release.
+
+## Hardware test checklist (v0 test build: build/rePatch, 1.05 eboot; build/rePatch_100 = 1.00 eboot only)
+
+- Boot, title, settings, story intro narration (3-line event boxes), first battle (banners = 2 lines, dialogue)
+- Biographies / encyclopedia: the engine wraps these itself (no hand breaks): word breaks, right edge, scrolling
+- Menu labels and names: 8,644 single-line strings are wider than the Japanese (mostly names in lists);
+  report any that leave their slot
+- Mini-games (eboot strings), shop, save/load messages
 
 ## Goal
 
@@ -67,7 +75,10 @@ patcher, and an optional English home-screen name.
 - [x] Proportional Latin: `build_eboot.py` enables the unused half-width ASCII path (4 pattern-matched edits,
       same for 1.00 and 1.05)
 - [x] Pre-wrap at spaces (`textwrap_vita.py`, width = widest Japanese line of the list/table)
-- [ ] 601 strings need more lines than the Japanese: check real box widths in Vita3K, shorten or widen
+- [x] Overflows: Latin at 84% (eboot constant), battle boxes 2 lines at 21/24 em (widest Japanese lines over all
+      battles), event tables 3 lines, 52 shorter English lines (`text/own/short.json`): 0 left
+- [x] Engine wrap breaks only between English words (eboot `wordwrap` patch); its measure function does not wrap
+      half-width text, so auto-wrapped boxes may lay out as one line (check on hardware)
 - [ ] Optional: ō Ō ū é glyphs (currently o O u e)
 
 ### Phase 4: Images and movies
