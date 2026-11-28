@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent / 're'))
 from velf import VitaElf   # noqa: E402
 
 DESC_VA = 0x81601124        # 1.00 eboot
+SCALE = 0.84375             # Latin glyph scale: eboot constant 0.5 * SCALE (tools/build_eboot.py)
 NAME_EM = 4.5               # an officer/place name substituted for a tag like [CP][0011]
 
 # characters the font lacks -> what to write instead
@@ -43,7 +44,7 @@ class Metrics:
         n = struct.unpack('<H', e.read(DESC_VA + 0x2c, 2))[0]
         codes = struct.unpack(f'<{n}I', e.read(e.u32(DESC_VA + 0x18), 4 * n))
         widths = e.read(e.u32(DESC_VA + 0x1c), n)
-        self.half = {chr(c): widths[i] / 32 for i, c in enumerate(codes) if 0x20 <= c < 0x7f}
+        self.half = {chr(c): widths[i] / 32 * SCALE for i, c in enumerate(codes) if 0x20 <= c < 0x7f}
 
     def char(self, c: str) -> float:
         if c in self.half:

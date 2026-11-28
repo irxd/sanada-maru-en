@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from fself import make_fself, authid_from_self_auth   # noqa: E402
+from textwrap_vita import SCALE                       # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TID = 'PCSG00954'
@@ -41,6 +42,17 @@ PATCHES = [
     ('texture', '8ded149a cded151a 0523 8ded',        8, '0423'),       # movs r3,#5 -> movs r3,#4
     ('cell',    '00010001 0e001c00 10000900',         4, '10002000'),   # half-width cell 14,28 -> 16,32
 ]
+
+# Latin glyph width: advance and quad width = size * 0.5 * w / 16; the 0.5 is a VFP immediate in the measure and
+# draw functions. textwrap_vita.SCALE (the wrap metrics) must match: 0.5 * SCALE must be a VFP immediate.
+SCALE_VMOV = {1.0: 'f6ee000a', 0.9375: 'f5ee0e0a', 0.90625: 'f5ee0d0a', 0.875: 'f5ee0c0a', 0.84375: 'f5ee0b0a',
+              0.8125: 'f5ee0a0a'}
+
+
+def scale_patches(scale):
+    new = SCALE_VMOV[scale]
+    return [('scale-measure', 'f6ee000a 99ed050a e269', 0, new),     # vmov.f32 s1,#0.5; vldr s0,[sb,#0x14]
+            ('scale-draw', 'beee000a 2d90 f6ee000a 00f5a05b', 6, new)]
 
 
 def apply(elf: bytearray, patches=PATCHES):
@@ -102,7 +114,7 @@ def main():
     table = json.loads((ROOT / 'text/eboot.json').read_text(encoding='utf-8'))
     for ver, sub in VERSIONS.items():
         src = a.dump / sub / TID
-        elf = apply(bytearray((src / 'eboot.bin.elf').read_bytes()))
+        elf = apply(bytearray((src / "eboot.bin.elf").read_bytes()), PATCHES + scale_patches(SCALE))
         done = apply_text(elf, table)
         print(f'{ver}: {len(done)} of {len(table)} eboot strings translated ({sum(done.values())} places)')
         out = a.out / ver
