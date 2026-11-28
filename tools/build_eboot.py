@@ -14,8 +14,16 @@ out as full-width letters. Four edits enable it:
   measure   the same in the string-measuring function (bne -> b)
   texture   the half-width path draws from texture index 5; the half-width page is texture 4
   cell      the descriptor's half-width cell size 14x28 -> 16x32 (the art's real grid; also the width divisor)
+
+Text: Japanese strings in the eboot (mini-games, dialogs, the 1.05 text fixes) are overwritten in place from
+text/eboot.json (sha1 keys, no Japanese stored). Left Japanese on purpose: the officer name list and the 「…」
+event titles (keyword tables for linking glossary terms in Japanese text), zodiac hour names, the save-data title.
 """
 import argparse
+import hashlib
+import json
+import re
+import struct
 import sys
 from pathlib import Path
 
@@ -49,14 +57,54 @@ def apply(elf: bytearray, patches=PATCHES):
     return elf
 
 
+def apply_text(elf: bytearray, table: dict):
+    """Overwrite Japanese strings in place: table = {sha1(Japanese utf-8)[:10]: English}.
+
+    Every NUL-terminated run in the loaded segments is a candidate; a run can start with one or two bytes of the
+    data before it (e.g. '?難易度…'), so its tails starting 0-2 bytes in are tried too. The English must fit in the
+    Japanese bytes plus the NUL padding up to the next 4-byte boundary (nothing moves). Returns {key: count}."""
+    phoff, = struct.unpack_from('<I', elf, 28)
+    phnum, = struct.unpack_from('<H', elf, 44)
+    done = {}
+    for i in range(phnum):
+        p_type, off, va, _, fsz = struct.unpack_from('<5I', elf, phoff + 32 * i)
+        if p_type != 1:
+            continue
+        for m in re.finditer(rb'[^\x00]+', bytes(elf[off:off + fsz])):
+            run = m.group()
+            for k in range(len(run)):
+                # a string starts right after a few bytes of other data (k <= 2), or after a pointer table
+                # (the 4 bytes before it are an address 0x81xxxxxx and it starts on a 4-byte boundary)
+                if k > 2 and not ((va + m.start() + k) % 4 == 0 and k >= 4 and run[k - 1] == 0x81):
+                    continue
+                ja = run[k:]
+                key = hashlib.sha1(ja).hexdigest()[:10]
+                if key not in table:
+                    continue
+                start = off + m.start() + k
+                end = off + m.end()                      # the NUL
+                cap = (end - start) + (-(va + (end - off) + 1) % 4)
+                pad = elf[end:end + 1 + (-(va + (end - off) + 1) % 4)]
+                en = table[key].encode('utf-8')
+                if len(en) > cap or pad.strip(b'\0'):
+                    raise SystemExit(f'eboot text {key}: English ({len(en)} bytes) does not fit in {cap} bytes')
+                elf[start:start + cap + 1] = en + b'\0' * (cap + 1 - len(en))
+                done[key] = done.get(key, 0) + 1
+                break
+    return done
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--dump', type=Path, default=ROOT / 'dump/eboot')
     ap.add_argument('--out', type=Path, default=ROOT / 'build/eboot')
     a = ap.parse_args()
+    table = json.loads((ROOT / 'text/eboot.json').read_text(encoding='utf-8'))
     for ver, sub in VERSIONS.items():
         src = a.dump / sub / TID
         elf = apply(bytearray((src / 'eboot.bin.elf').read_bytes()))
+        done = apply_text(elf, table)
+        print(f'{ver}: {len(done)} of {len(table)} eboot strings translated ({sum(done.values())} places)')
         out = a.out / ver
         out.mkdir(parents=True, exist_ok=True)
         (out / 'eboot.bin.elf').write_bytes(elf)
