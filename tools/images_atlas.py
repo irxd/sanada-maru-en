@@ -37,6 +37,13 @@ SPRITES = {
         ((849, 672, 933, 701), (851, 701, 969, 729), 'c'),
         ((48, 736, 553, 773), (37, 692, 684, 725), 'l'),      # copyright
     ],
+    # battle feedback (1ST 7). The 勝利/敗北/失敗/終了 stamps are pairs of single-kanji sprites on the Vita but
+    # whole words on the PS4 (another layout): left as they are for now.
+    (7, 0): [
+        ((975, 100, 1291, 216), (970, 110, 1334, 209), 'c'),  # 次の一手! -> Stratagem
+        ((942, 527, 1027, 557), (1800, 503, 1950, 532), 'l'), # 次の一手 (small) -> Stratagems
+        ((1486, 527, 1585, 561), (1348, 534, 1460, 560), 'l'),  # 一手発動! -> Stratagem triggered!
+    ],
 }
 
 
