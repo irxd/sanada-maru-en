@@ -1,8 +1,8 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **text done, ready for a hardware test** (2026-11-28). All text in English (official + own translations),
-Latin at 84% width, pre-wrapped to measured box sizes, no known line overflows, engine wraps only between words.
-Next: hardware test by the user, then images (Phase 4) and release.
+Status: **images in progress** (2026-11-28). Text complete; new bold English font (Bahnschrift SemiBold
+Condensed on the half-width page, no squeeze; first hardware test by the user OK, font was too thin before).
+Images: menu labels, title menu, name plates, chapter titles, HUD labels, Stratagem banners, caution movie.
 
 ## Hardware test checklist (v0 test build: build/rePatch, 1.05 eboot; build/rePatch_100 = 1.00 eboot only)
 
@@ -79,16 +79,22 @@ patcher, and an optional English home-screen name.
       battles), event tables 3 lines, 52 shorter English lines (`text/own/short.json`): 0 left
 - [x] Engine wrap breaks only between English words (eboot `wordwrap` patch); its measure function does not wrap
       half-width text, so auto-wrapped boxes may lay out as one line (check on hardware)
-- [ ] Optional: ō Ō ū é glyphs (currently o O u e)
+- [x] Font: 512x512 half-width page, 34x34 cells, Bahnschrift SemiBold Condensed 30 pt (`tools/build_font.py`);
+      eboot gets widths, page/cell size, advance size*w/34 (`build_eboot.py`); 190 shortened lines, 0 overflows
+- [ ] Optional: ō Ō ū é glyphs (currently o O u e; non-ASCII goes the full-width path)
 
 ### Phase 4: Images and movies
 - [x] Texture format: G1T (GT1G), Vita DXT1/DXT5 Morton-swizzled; PS4 = 2x size, BC tiled (`tools/ps4tex.py`)
 - [x] Texture sizes and sprite positions must not change (the layout draws each texture into a fixed rectangle;
       a narrower texture was stretched). Compressed entries need the zero-size end chunk (else the game hangs)
 - [x] 172 menu labels (1ST 2616-2787) from the PS4 art (`tools/build_images.py`), checked in Vita3K
-- [ ] Page images: tutorial screenshots, manual pages, character cards (`tools/images_pages.py`, agent)
-- [ ] Atlases: title menu (1ST 13), screen headers (環境設定), other UI atlases, map names
-      (`tools/images_atlas.py`, agent). Some atlases are Japanese on the PS4 too: drawn in English
+- [ ] Page images: tutorial screenshots (2498-2523), manual pages (2550-2604), character cards (2605-2615);
+      Vita-controls pages need overlays (PS4 shows a DualShock)
+- [x] Atlases (`tools/images_atlas.py`): title menu (13), HUD labels (5.2), Stratagem banners (7), officer name
+      plates (20.1, auto-paired), chapter titles (22.1), Chronicles header (23)
+- [ ] Atlases still Japanese: 勝利/敗北/失敗/終了 stamps (7, kanji pairs vs PS4 words), 敗北条件変更, seasons (5.2),
+      menu words (14.1, also Japanese on PS4), shop headers (10, idem), creation (9), 19; 環境設定 header (not found yet);
+      map names 2788-2796 (pairing shifted)
 - [x] Movies: only LOGO_CAUTION has burned-in Japanese (also on PS4): English card (`tools/build_movies.py`);
       M00-M27 / SC00-SC06 have no burned-in text; ENDING credits stay Japanese
 
