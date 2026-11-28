@@ -1,16 +1,19 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **images in progress** (2026-11-28). Text complete; new bold English font (Bahnschrift SemiBold
-Condensed on the half-width page, no squeeze; first hardware test by the user OK, font was too thin before).
-Images: menu labels, title menu, name plates, chapter titles, HUD labels, Stratagem banners, caution movie.
+Status: **v0.1.0 test release, waiting for the hardware test** (2026-11-28). Text, font, images, movies and the
+release pipeline (xdelta, web patcher, apply_patches.py, English name) are done; checked in Vita3K.
 
-## Hardware test checklist (v0 test build: build/rePatch, 1.05 eboot; build/rePatch_100 = 1.00 eboot only)
+## Hardware test checklist (build/rePatch = 1.05; for 1.00 use build/eboot/100/eboot.bin and skip _ForPatch)
 
 - Boot, title, settings, story intro narration (3-line event boxes), first battle (banners = 2 lines, dialogue)
 - Biographies / encyclopedia: the engine wraps these itself (no hand breaks): word breaks, right edge, scrolling
 - Menu labels and names: 8,644 single-line strings are wider than the Japanese (mostly names in lists);
   report any that leave their slot
 - Mini-games (eboot strings), shop, save/load messages
+- Result stamps after a battle (Victory / Defeat / Failed! / Finished!, each split over two kanji sprites: check
+  the halves join), victory/defeat conditions changed banners
+- Manual pages (pause menu), tutorial pictures, map names, ending card and English credits, Koei Tecmo logo
+- Home-screen name: how the icon label shows SW: SPIRIT OF SANADA
 
 ## Goal
 
@@ -88,25 +91,32 @@ patcher, and an optional English home-screen name.
 - [x] Texture sizes and sprite positions must not change (the layout draws each texture into a fixed rectangle;
       a narrower texture was stretched). Compressed entries need the zero-size end chunk (else the game hangs)
 - [x] 172 menu labels (1ST 2616-2787) from the PS4 art (`tools/build_images.py`), checked in Vita3K
-- [ ] Page images: tutorial screenshots (2498-2523), manual pages (2550-2604), character cards (2605-2615);
-      Vita-controls pages need overlays (PS4 shows a DualShock)
+- [x] Page images (`tools/images_pages.py`): tutorial pictures (2498-2523), manual pages and character cards
+      (2552-2615) from the PS4; DualShock buttons on 12 pages reworded for the Vita (L/R, SELECT, START, touch);
+      Vita-only pages built: controls pages (2550-2551), second Stratagem picture (2548), Data Sharing box (2552)
 - [x] Atlases (`tools/images_atlas.py`): title menu (13), HUD labels (5.2), Stratagem banners (7), officer name
       plates (20.1, auto-paired), chapter titles (22.1), Chronicles header (23)
-- [ ] Atlases still Japanese: 勝利/敗北/失敗/終了 stamps (7, kanji pairs vs PS4 words), 敗北条件変更, seasons (5.2),
-      menu words (14.1, also Japanese on PS4), shop headers (10, idem), creation (9), 19; 環境設定 header (not found yet);
-      map names 2788-2796 (pairing shifted)
+- [x] Result stamps (7): each English word split over the two kanji sprites; condition banners, Feat, Stratagems
+- [x] Map names (2788-2794, PS4 twin +7), ending card (2795, drawn)
+- [ ] Left Japanese: season bars (5.2, picture + text, PS4 bars shaped differently); 環境設定 header (not found).
+      Not used by this game (no help text, Japanese on the PS4 too): 14.1 manor menu / MobileJOY, 10 shop words
+      (skill gems, limit break), 9 officer creation, 19
 - [x] Movies: only LOGO_CAUTION has burned-in Japanese (also on PS4): English card (`tools/build_movies.py`);
-      M00-M27 / SC00-SC06 have no burned-in text; ENDING credits stay Japanese
+      M00-M27 / SC00-SC06 have no burned-in text; LOGO_KT and ENDING ported from the PS4 (Latin logo, English
+      credits) with the Vita audio
 
 ### Phase 5: Eboot text
 - [x] 219 eboot strings (mini-games, dialogs, 1.05 fixes) in place from `text/eboot.json`; officer names and event
       titles stay (keyword tables for glossary links)
 
 ### Phase 6: Release
-- [ ] `make_release.py`: build for each game version, xdelta, round-trip check, zip, web patcher manifest
-- [ ] Web patcher (`docs/`) detects 1.00 vs latest by hash; README with install steps
-- [ ] Optional English name: `SAMURAI WARRIORS: SPIRIT OF SANADA` (full), `SW: SPIRIT OF SANADA` (icon label)
-- [ ] Vita3K test, real Vita test (both versions), screenshots
+- [x] `scripts/make_release.py`: full build, xdelta per file (1ST, 25 update files, 3 movies, eboot per version),
+      round-trip check, zip, web patcher manifest
+- [x] Web patcher (`docs/`): eboot hash picks the version, folders picked or dropped, files matched by name, size
+      and SHA-1; `scripts/test_web_patcher.mjs`; `scripts/apply_patches.py` (Python, no other tools); README
+- [x] Optional English name: `SAMURAI WARRIORS: SPIRIT OF SANADA` (full), `SW: SPIRIT OF SANADA` (icon label)
+      (`tools/rename_title.py`, web patcher)
+- [ ] Real Vita test (both versions), screenshots, GitHub repo + Pages
 
 ### Later
 - [ ] DLC, if the user finds it
