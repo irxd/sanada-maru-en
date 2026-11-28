@@ -35,13 +35,28 @@ from kttext import parse, build, strings, get, put, has_jp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TID = 'PCSG00954'
-FORPATCH_TEXT = ['Data/DataString_Tips.bin', 'Basecamp/SCPACK/BC03_02.bin', 'Basecamp/SCPACK/BC03_03.bin',
-                 'Basecamp/SCPACK/SB001.bin']
+# 1.05 update: Data/_ForPatch/<path> replaces LINKDATA_1ST entry <n> (table in the 1.05 eboot, notes/font.md).
+# Only the files that hold text are listed.
+FORPATCH = {
+    'Basecamp/SCPACK/BC03_02.bin': 9163, 'Basecamp/SCPACK/BC03_03.bin': 9164, 'Basecamp/SCPACK/SB001.bin': 9166,
+    'Data/DataString_Tips.bin': 128, 'Scenario/JP/DS040.BIN': 226,
+    'Scenario/JP/SC001_02.BIN': 142, 'Scenario/JP/SC003_01.BIN': 148, 'Scenario/JP/SC003_04.BIN': 151,
+    'Scenario/JP/SC005_01.BIN': 155, 'Scenario/JP/SC006_02.BIN': 159, 'Scenario/JP/SC006_04.BIN': 161,
+    'Scenario/JP/SC007_01.BIN': 164, 'Scenario/JP/SC009_00.BIN': 167, 'Scenario/JP/SC009_03.BIN': 170,
+    'Scenario/JP/SC009_04.BIN': 171, 'Scenario/JP/SC009_05.BIN': 172, 'Scenario/JP/SC011_01.BIN': 174,
+    'Scenario/JP/SC011_02.BIN': 175, 'Scenario/JP/SC011_04.BIN': 177, 'Scenario/JP/SC013_00.BIN': 179,
+    'Scenario/JP/SC013_01.BIN': 180, 'Scenario/JP/SC013_02.BIN': 181, 'Scenario/JP/SC015_00.BIN': 183,
+    'Scenario/JP/SC015_01.BIN': 184, 'Scenario/JP/SC015_02.BIN': 185,
+}
 SKIP_MAGIC = (b'GT1G', b'_M1G', b'LHSK', b'_S2G', b'_A1G')
 
 PRINTF = re.compile(rb'%[-+ #0]*\d*(?:\.\d+)?[hlL]?[diouxXeEfgGcsp%]')
 BRACKET = re.compile(rb'\[[^\[\]\n]{1,12}\]')
-STYLE = re.compile(rb'\[(?:[a-z]{1,3}|/)\]')     # colour/style tags: [h] [g] [sa] [fb] ... [/]
+STYLE = re.compile(rb'\[(?:[a-z]{1,3}\d*|/)\]')     # colour/style tags: [h] [h272] [g] [sa] [fb] ... [/]
+REF = re.compile(rb'\[\d+\]')                          # numbered reference into the script data
+COLOR = re.compile(rb'\x0c[\x00-\xff]|\x10')            # inline colour span: 0x0c <colour> ... 0x10
+LEAD = re.compile(rb'^(?:\d{4}|\[\d{4}\])')
+TRAIL = re.compile(rb'\xef\xbc\xa0\d+$')              # trailing fullwidth-at id
 CTRL = re.compile(rb'[\x00-\x09\x0b-\x1f]')
 ICON = re.compile(rb'\xee[\x80-\x83][\x80-\xbf]')       # button icons U+E000-U+E0FF
 # Japan confirms with Circle, the West with Cross: the official English has U+E000 and U+E001 swapped
@@ -63,16 +78,36 @@ def problems(ja: bytes, en: bytes):
     fmt = lambda b: [c for c in PRINTF.findall(b) if c != b'%%']                             # noqa: E731
     if fmt(ja) != fmt(en):
         out.append('printf')
-    ph = lambda b: collections.Counter(t for t in BRACKET.findall(b) if not STYLE.fullmatch(t))   # noqa: E731
-    if ph(ja) != ph(en):
+    # numbered references ([0032] = an entry of the battle script's data) must exist in the Japanese; letter
+    # tags ([AG] [CP] [NF] [DEATH] ...) only choose how a name is written, and may differ
+    refs = lambda b: set(t for t in BRACKET.findall(b) if REF.fullmatch(t))                    # noqa: E731
+    if not refs(en) <= refs(ja):
         out.append('placeholder')
-    if collections.Counter(CTRL.findall(ja)) != collections.Counter(CTRL.findall(en)):
+    ctrl = lambda b: collections.Counter(CTRL.findall(COLOR.sub(b'', b)))                      # noqa: E731
+    if ctrl(ja) != ctrl(en):
         out.append('control')
     if collections.Counter(ICON.findall(ja)) != collections.Counter(ICON.findall(en)):
         out.append('icon')
-    if en.strip().lower() in DUMMY:
+    if body(en).strip().lower() in DUMMY:
         out.append('dummy')
     return out
+
+
+def body(b: bytes) -> bytes:
+    """Text without the battle-message frame (leading speaker/type id, trailing ＠id)."""
+    b = LEAD.sub(b'', b, count=1)
+    return TRAIL.sub(b'', b, count=1)
+
+
+def frame(ja: bytes, en: bytes) -> bytes:
+    """Use the Japanese line's leading id (0008 / [0064]) and trailing ＠id (voice/portrait) around the English."""
+    lj, le = LEAD.match(ja), LEAD.match(en)
+    if lj and le:
+        en = lj.group() + en[le.end():]
+    tj, te = TRAIL.search(ja), TRAIL.search(en)
+    if tj and te:
+        en = en[:te.start()] + tj.group()
+    return en
 
 
 def load_own():
@@ -91,7 +126,7 @@ class Translator:
         self.report = []
 
     def learn(self, ja, en):
-        if en.strip().lower() not in DUMMY:
+        if body(en).strip().lower() not in DUMMY:
             self.official.setdefault(ja, collections.Counter())[vita_icons(en)] += 1
 
     def best(self, ja):
@@ -106,10 +141,10 @@ class Translator:
         else:
             cands = []
         if twin is not None and not has_jp(twin):
-            cands.append(('ps4', vita_icons(twin)))
+            cands.append(('ps4', frame(ja, vita_icons(twin))))
         alt = self.best(ja)
         if alt is not None:
-            cands.append(('same_ja', alt))
+            cands.append(('same_ja', frame(ja, alt)))
         for src, en in cands:
             bad = problems(ja, en)
             if not bad:
@@ -171,21 +206,21 @@ def main():
     rewrite(v, out_dir / 'LINKDATA_1ST.BIN', changes)
     print(f'LINKDATA_1ST.BIN: {len(changes)} of {len(work)} text entries changed')
 
-    # 1.05 update files
-    for rel in FORPATCH_TEXT:
-        src = Path(a.patch) / rel
-        d = src.read_bytes()
+    # 1.05 update files: paired with the PS4 twin of the 1ST entry they replace
+    for rel, entry in FORPATCH.items():
+        d = (Path(a.patch) / rel).read_bytes()
         node = parse(d)
+        twins = {path: get(h, k) for path, h, k in strings(parse(p.read(mp[entry])))} if entry in mp else {}
         for path, h, k in strings(node):
             ja = get(h, k)
             if has_jp(ja):
-                en = tr(f'_ForPatch/{rel}{path}', ja, None)
+                en = tr(f'_ForPatch/{rel}{path}', ja, twins.get(path))
                 if en is not None:
                     put(h, k, en)
         dst = out_dir / '_ForPatch' / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(build(node))
-    print(f'_ForPatch: {len(FORPATCH_TEXT)} files')
+    print(f'_ForPatch: {len(FORPATCH)} files')
 
     unused = set(tr.own) - tr.used_own
     if unused:
