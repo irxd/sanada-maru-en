@@ -18,6 +18,11 @@ Vita-only pictures have no PS4 twin and are built here:
   2552  'Saving / Loading': the PS4 page lacks the Vita's 'Data Sharing' box (save data shared between the Vita,
         PS4 and PS3 versions). The PS4 page gets the Vita box, its text erased and written in English.
 
+Also here (whole-texture images):
+  map names    1ST 2788-2794: the PS4 twin is 1ST(PS4) 2795-2801 (text/ps4_map.json is off by two here), scaled
+  ending card  1ST 2795 ('1615 ... the age of war came to an end', Japanese on the PS4 too): drawn in English
+  ('To Be Continued...', 2796, is already English)
+
 Encoding a page is slow in Python, so encoded textures are cached in build/cache/pages (key: sha1 of the image).
 """
 import hashlib
@@ -490,8 +495,35 @@ def stratagem_2(vita2548, english2507):
     return img
 
 
+MAP_NAMES = {i: i + 7 for i in range(2788, 2795)}
+ENDING = 2795
+ENDING_LINES = [(180, '1615'), (270, 'Under Tokugawa Ieyasu,'), (360, 'the age of war came to an end.')]   # centre y
+
+
+def ending_card(vita):
+    img = vita.copy()
+    x0, y0, x1, y1 = 0, 140, 960, 400
+    px = img.load()
+    light = sorted((px[x, y][:3] for y in range(y0, y1) for x in range(x0, x1, 2) if lum(px[x, y]) > 200), key=lum)
+    color = light[len(light) // 2] if light else (240, 240, 240)
+    img.paste((0, 0, 0, 255), (x0, y0, x1, y1))
+    ft = ImageFont.truetype(r'C:\Windows\Fonts\pala.ttf', 44)
+    dr = ImageDraw.Draw(img)
+    for cy, ln in ENDING_LINES:
+        dr.text((482, cy), ln, font=ft, fill=color, anchor='mm')
+    return img
+
+
 def build(v, p, mp):
     out = {}
+    for i, j in MAP_NAMES.items():
+        d = v.read(i)
+        t, vita = g1t_image(d)
+        _, im = g1t_image(p.read(j), ps4=True)
+        out[i] = encode(d, im.resize(vita.size, Image.LANCZOS))
+    d = v.read(ENDING)
+    t, vita = g1t_image(d)
+    out[ENDING] = encode(d, paste_page(vita, ending_card(vita.crop((0, 0, 960, 544)))))
     for i in list(TUTORIAL) + list(MANUAL):
         d = v.read(i)
         t, vita = g1t_image(d)

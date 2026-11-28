@@ -6,6 +6,10 @@ MOVIE/LOGO_CAUTION.mp4 (boot notice 'ご注意', 960x544, 5 s; Japanese on the P
 by the English notice, drawn in the original's style (red underlined heading, white body), scaled by the frame's
 own brightness so the fade in/out stays. Audio is copied. Encoded with h264_nvenc like the originals need
 (Main@3.1, moov first): the only H.264 encoder that works in the bundled ffmpeg here.
+
+MOVIE/LOGO_KT.mp4 (Koei Tecmo logo with the katakana name) and MOVIE/ENDING.mp4 (Japanese credits) are replaced
+by the PS4's LOGO_KT_TW.mp4 (Latin logo) and ENDING_NAEU.mp4 (English credits): same length and frame rate,
+scaled from 1920x1080 to 960x544, with the Vita file's own stereo audio.
 """
 import argparse
 import subprocess
@@ -89,16 +93,34 @@ def build_caution(ffmpeg, src, dst, preview=None):
         raise SystemExit('ffmpeg failed')
 
 
+PORTS = {'LOGO_KT.mp4': ('LOGO_KT_TW.mp4', '1000k', '2500k'), 'ENDING.mp4': ('ENDING_NAEU.mp4', '1900k', '4000k')}
+
+
+def port(ffmpeg, ps4, vita, dst, rate, peak):
+    enc = ENCODE[:]
+    enc[enc.index('-b:v') + 1], enc[enc.index('-maxrate') + 1], enc[enc.index('-bufsize') + 1] = rate, peak, peak
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [ffmpeg, '-v', 'error', '-y', '-i', str(ps4), '-i', str(vita), '-map', '0:v', '-map', '1:a',
+           '-vf', f'scale={W}:{H}:flags=lanczos,setsar=1', '-r', '30000/1001'] + enc + ['-shortest', str(dst)]
+    if subprocess.run(cmd).returncode:
+        raise SystemExit(f'ffmpeg failed: {dst.name}')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', default=str(ROOT / 'build/rePatch' / TID))
     ap.add_argument('--ffmpeg', default=FFMPEG)
+    ap.add_argument('--ps4', default=str(ROOT / 'dump/ps4'))
     ap.add_argument('--preview')
     a = ap.parse_args()
     src = ROOT / 'decrypted/app' / TID / 'MOVIE/LOGO_CAUTION.mp4'
     dst = Path(a.out) / 'MOVIE/LOGO_CAUTION.mp4'
     build_caution(a.ffmpeg, src, dst, a.preview)
     print(f'{dst} ({dst.stat().st_size} bytes)')
+    for name, (ps4, rate, peak) in PORTS.items():
+        dst = Path(a.out) / 'MOVIE' / name
+        port(a.ffmpeg, Path(a.ps4) / 'MOVIE' / ps4, ROOT / 'decrypted/app' / TID / 'MOVIE' / name, dst, rate, peak)
+        print(f'{dst} ({dst.stat().st_size} bytes)')
 
 
 if __name__ == '__main__':
