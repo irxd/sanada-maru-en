@@ -105,6 +105,39 @@ def write_linkdata(path, entries, align=ALIGN):
             f.write(b'\0' * (pad(size) - size))
 
 
+def rewrite(src: 'LinkData', path, changes: dict):
+    """Copy `src` to `path`, replacing entries: changes = {index: new uncompressed bytes}.
+    A replaced entry is chunk-compressed when the original was compressed, else stored. Other entries are copied
+    as they are (same stored bytes and flag); offsets are recomputed."""
+    align = src.align
+
+    def pad(n):
+        return (n + align - 1) // align * align
+
+    stored = {}
+    for i, data in changes.items():
+        if src.is_compressed(i):
+            stored[i] = (chunk(data), len(data))
+        else:
+            stored[i] = (data, src.entries[i][2])
+    header = pad(16 + 16 * len(src))
+    table, pos = [], header
+    for i, (_, size, flag) in enumerate(src.entries):
+        if i in stored:
+            size, flag = len(stored[i][0]), stored[i][1]
+        table.append((pos // align, size, flag))
+        pos = pad(pos + size)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4I', MAGIC, len(src), align, 0))
+        for t in table:
+            f.write(struct.pack('<QII', *t))
+        f.write(b'\0' * (header - f.tell()))
+        for i, (off, size, _) in enumerate(table):
+            data = stored[i][0] if i in stored else src.raw(i)
+            f.write(data)
+            f.write(b'\0' * (pad(size) - size))
+
+
 def ext_of(d: bytes):
     m = d[:4]
     if m.isascii() and all(32 < c < 127 for c in m):
