@@ -350,6 +350,43 @@ POPUP_PATCHES = [  # (name, pattern, offset, new, expected matches)
 ]
 
 
+# Text layout fixes (bytes in place, no new code; each pattern found `count` times in 1.00 and 1.05):
+#   Dialogue box (event and town talk, one window class; 1.00 constructor 0x81314058): text size 36, line gap 12.0,
+#   anchored at the top (layout y + 100 units, 0x8131514a). The Japanese uses 2 rows, the English needs 3: line gap
+#   12.0 -> 6.0 (pitch 48 -> 42 units) and the text 12 units higher put 3 rows inside the frame. The keyword (link)
+#   rectangles are computed apart with the same gap (link-gap), so they move with it.
+#   Keyword rectangles (1.00 0x813199b8) keep their own width rule: Latin letters counted 1 em wide (the underline
+#   was far right of the blue words) -> the same half-width branch and K as the 'measure'/'draw' patches.
+#   Popup layouts (3 functions, 1.00 0x81340bd2 / 0x813414fa / 0x81341a3e) measure with whatever wrap width another
+#   screen left set, so a popup with full-width characters could be measured wrapped and get a narrow frame: the
+#   wrap width is reset to the maximum (0xffff) before measuring.
+#   uxtb: the measure and link code test only the last byte of a UTF-8 character for 'ASCII' (... ・ ♪ é counted
+#   half-width but drawn 1 em): test the whole code.
+def layout_patches(scale):
+    k = 'b' + SCALE_VMOV[scale][1:]          # vmov.f32 s0,#K (SCALE_VMOV encodes s1)
+    return [
+        ('dlg-gap', 'c4f85802 0021 c4f85c02 c4f24011 c4f86012', 10, 'c4f2c001', 1),      # movt r1,#0x40c0 (6.0)
+        ('dlg-ytop', '591a a21a 6432 2bf0', 4, '5832', 1),                               # adds r2,#0x58
+        ('link-gap', '0022 4942 e318 c4f24012 c260', 6, 'c4f2c002', 1),                  # movt r2,#0x40c0
+        ('popup-maxw', '0024c2ed010a95ed980a02945b420394', 0, 'c2ed010a95ed980a6ff000445b421461', 3),
+        ('link-half', 'd8f84c00 c0b9 9ded040a', 4, '18e0', 1),                           # cbnz -> b
+        ('link-K', 'b6ee000a d8ed150a', 0, k, 1),                                        # vmov.f32 s0,#0.5 -> #K
+        ('meas-uxtb', 'd1b2 ddf82094 03f10108', 0, '1146', 1),                           # uxtb r1,r2 -> mov r1,r2
+        ('link-uxtb', '5ffa82fe ddf80080 bef1200f', 0, '964600bf', 1),                   # uxtb.w lr,r2 -> mov lr,r2
+    ]
+
+
+def counted_patches(elf: bytearray, patches):
+    for name, pat, at, new, count in patches:
+        pat, new = bytes.fromhex(pat.replace(' ', '')), bytes.fromhex(new)
+        hits = [m.start() for m in re.finditer(re.escape(pat), elf)]
+        if len(hits) != count:
+            raise SystemExit(f'patch {name}: pattern found {len(hits)} times (expected {count})')
+        for h in hits:
+            check_relocs(elf, h + at, len(new))
+            elf[h + at:h + at + len(new)] = new
+
+
 def popup_patches(elf: bytearray, size=POPUP_SIZE):
     for name, pat, at, new, count in POPUP_PATCHES:
         pat, new = bytes.fromhex(pat), bytes.fromhex(new % size)
@@ -423,6 +460,7 @@ def main():
         elf = apply(bytearray((src / "eboot.bin.elf").read_bytes()), PATCHES + scale_patches(SCALE))
         code_patches(elf)
         popup_patches(elf)
+        counted_patches(elf, layout_patches(SCALE))
         apply_font(elf, ROOT / "build/font/widths.json")
         done = apply_text(elf, table)
         print(f'{ver}: {len(done)} of {len(table)} eboot strings translated ({sum(done.values())} places)')

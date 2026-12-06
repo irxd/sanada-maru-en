@@ -48,6 +48,25 @@ ENTRY_BOXES = {
 }
 
 
+# Name readings (kana under a name in the Chronicles and the speaker info): the PS4 repeats the English name there,
+# so the name showed twice. They are drawn blank ('|', tools/build_font.py) and keep a non-empty string.
+READINGS = {('1ST:128', '/2'), ('_ForPatch/Data/DataString_Tips.bin', '/2')}
+
+
+def wrap_fields(metrics, s, ja, limit):
+    """Wrap a string whose parts are separated by '＠' (battle objectives: box text＠HUD line＠title＠...): only the
+    first part is box text; a later part is wrapped only if its Japanese has a line break."""
+    en_f, ja_f = s.split('＠'), ja.split('＠')
+    if len(en_f) != len(ja_f):
+        return metrics.wrap(s, limit)
+    return '＠'.join(metrics.wrap(e, limit) if i == 0 or '\n' in j else e.replace('\n', ' ')
+                     for i, (e, j) in enumerate(zip(en_f, ja_f)))
+
+
+# Rows of the event / town dialogue boxes (the Japanese uses at most 2)
+DIALOG_ROWS = 3
+
+
 def battle_boxes(node):
     n = node.node if isinstance(node, Zip) else node
     if isinstance(n, Cont) and len(n.kids) == 8 and isinstance(n.kids[2], WList):
@@ -83,31 +102,44 @@ def fill(tr, metrics, where, items, twins, boxes=None):
             hard = limit
         elif '/t' in group[0][0] and limit:
             # event/scenario dialogue box (string tables): 3 rows; measured on hardware, 24 em fit the box
-            limit, max_lines, hard = min(max(limit, 22.0), 24.0), max(max_lines, 3), 25.0
+            limit, max_lines, hard = min(max(limit, 22.0), 24.0), max(max_lines, DIALOG_ROWS), 25.0
         elif limit and limit >= 24.5 and max_lines == 2:
             # town / base camp talk (134, 132, 9149-9162, _ForPatch Basecamp): the same 3-row dialogue box as the
             # events (about 24.5 em wide); the Japanese only never needed the third row
-            max_lines = 3
+            max_lines = DIALOG_ROWS
+        if (where, parent) in READINGS:
+            for path, h, k in group:
+                tr.used_own.add(key(get(h, k)))      # own translations of readings are not needed any more
+                put(h, k, b'|')
+            continue
         for (path, h, k), ja in zip(group, jas):
             en = tr(f'{where}{path}', get(h, k), twins.get(path))
             if en is None:
                 continue
             s = fixup(en.decode('utf-8'))
-            if not limit and '\u3000' in ja and any('\ue000' <= c <= '\uf8ff' for c in ja):
-                s = s.replace(' ', '|')         # button guide: the bar drops spaces; '|' is a blank (build_font)
+            icon = any('\ue000' <= c <= '\uf8ff' for c in ja)
+            if not limit and icon and ('\u3000' in ja or ('\ue000' <= ja[0] <= '\uf8ff' and len(s) <= 24)):
+                # button guide (several in one string, or one like '<icon>Close details'): the bar drops spaces;
+                # '|' is a blank (build_font)
+                s = s.replace(' ', '|')
             if limit:
                 one = s
-                s = metrics.wrap(one, limit)
-                if s.count('\n') + 1 > max_lines and hard > limit:
+                s = wrap_fields(metrics, one, ja, limit)
+                if rows(s) > max_lines and hard > limit:
                     # too many lines at the usual width: use the widest Japanese line instead
-                    s = metrics.wrap(one, hard)
-                if s.count('\n') + 1 > max_lines:
+                    s = wrap_fields(metrics, one, ja, hard)
+                if rows(s) > max_lines:
                     # last resort: the boxes measured on hardware are 2-10% wider than their widest Japanese line
-                    s = metrics.wrap(one, max(hard, limit) * SPARE)
-                if s.count('\n') + 1 > max_lines:
+                    s = wrap_fields(metrics, one, ja, max(hard, limit) * SPARE)
+                if rows(s) > max_lines:
                     tr.report.append(f'{where}{path}\tLINES {s.count(chr(10)) + 1} > {max_lines}\t{limit:.1f} em\t{s!r}'
                                      f'\t{key(get(h, k))}')
             put(h, k, s.encode('utf-8'))
+
+def rows(s):
+    """Rows of box text (the part before the first '＠')."""
+    return s.split('＠')[0].count('\n') + 1
+
 
 SPARE = 1.05            # box width / widest Japanese line assumed safe (fallback for strings that overflow)
 SUB_MAGIC = b'\x62\x29\x00\x00'

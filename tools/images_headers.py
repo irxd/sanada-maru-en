@@ -22,6 +22,8 @@ from ps4tex import decode                       # noqa: E402
 RANGES = [(9726, 10007), (10009, 10047), (10418, 10486), (10537, 10572)]
 SOURCE = {9746: 9739}                 # Vita entry -> Vita entry whose PS4 twin holds its English
 SELECT_TOWN = (9747, 9739, 209)       # entry, source entry, x (Vita scale) where 'Select Town' starts
+# headers drawn clipped on their screen: entry -> right edge (px) the English must end before (squeezed horizontally)
+SQUEEZE_TO = {9783: 290}              # Character Development: that screen shows only ~300 px of the header
 
 
 def ps4_half(p, mp, k, size):
@@ -46,5 +48,12 @@ def build(v, p, mp):
                 im.paste(part, (4, 0))
             else:
                 im = ps4_half(p, mp, SOURCE.get(k, k), size)
+                if k in SQUEEZE_TO:
+                    box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+                    art = im.crop(box)
+                    w = SQUEEZE_TO[k] - box[0]
+                    if art.width > w:
+                        im = Image.new('RGBA', size, (0, 0, 0, 0))
+                        im.paste(art.resize((w, art.height), Image.LANCZOS), (box[0], box[1]))
             out[k] = rebuild_g1t(d, im)
     return out

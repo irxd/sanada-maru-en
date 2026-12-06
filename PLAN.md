@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.2 test build** (2026-12-06): position-independent caves (names, ticker), larger popup text.
+Status: **v0.3.3 test build** (2026-12-06): 3-row dialogue boxes, keyword underline, v0.3.2 hardware fixes.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -25,6 +25,23 @@ v0.1.0 hardware report and what changed:
   window constructors (1.00 0x81340950-0x81342100) store size 30 (UI units, 1920x1080 space) at obj+0x258/+0x25c;
   v0.3.2 writes 40 (POPUP_PATCHES, 7 immediates; the window sizes itself to the text). Line gap stays 18.0.
   Bios, help and tips use layout rectangles and are not changed yet
+
+v0.3.2 hardware report (names, ticker and popup size confirmed fixed) and what changed in v0.3.3:
+- Dialogue 3rd row below the frame: the Japanese never uses more than 2 rows. Dialogue window class (1.00
+  0x81314058): line gap 12.0 -> 6.0 and text 12 units higher (layout_patches) so 3 rows fit; keyword rectangles
+  use the same gap (link-gap). Fallback if this looks bad: DIALOG_ROWS = 2 in build_text.py (220 lines to shorten)
+- Keyword underline far right of the blue words: its own width rule counted Latin letters 1 em (link-half, link-K)
+- Item popup frame narrower than its text: popup layouts reused a leftover wrap width (popup-maxw, not yet confirmed
+  on hardware). Measure/link 'ASCII' test looked at the last UTF-8 byte only (meas-uxtb, link-uxtb)
+- Battle objectives wrapped as one paragraph across their '＠' fields (a break landed in the HUD line): only the
+  first field is wrapped now (wrap_fields)
+- Name readings showed the English name twice (Chronicles, speaker info): drawn blank (READINGS)
+- Load screen 'Save date and time' -> 'Saved'; battle menu descriptions kept to one line; 'Close details' guide
+- Battle map base-name plates (~7.7 em): 107 names abbreviated (text/own/mapnames.json, 'Mt. Saijo East');
+  feats/stratagems over ~22.5 em shortened (36). Feats text size comes from layout data (not changed)
+- Sprites: 討 (KO counter) -> KOs; 終了 'Finished!' halves offset 30 px (staggered stamp); Character Development
+  header squeezed to 290 px (that screen clips it)
+- Not found yet: the 主戦場 label on the battle map (not text in 1ST/eboot; an image in a package not searched)
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
   v0.3.0 test: still cut; PS4 art already at the Vita size skipped the fit. 12 labels now squeezed

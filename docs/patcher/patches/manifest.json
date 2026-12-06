@@ -1,5 +1,5 @@
 {
- "version": "0.3.2",
+ "version": "0.3.3",
  "titleId": "PCSG00954",
  "files": [
   {
@@ -14,8 +14,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/LINKDATA_1ST.BIN",
-    "size": 947464192,
-    "sha1": "460ac159407630ba28acaeca186adc10b85b5df1"
+    "size": 947453952,
+    "sha1": "7d55bbaf0ff7bcf6f323a31a7f34100b5495b870"
    }
   },
   {
@@ -78,8 +78,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Data/DataString_Tips.bin",
-    "size": 214090,
-    "sha1": "48666f6e9f2f314fae0041e1b80e325226bfc061"
+    "size": 207556,
+    "sha1": "01cd6ae0194c6203cf441b2d5f202ae2ad748667"
    }
   },
   {
@@ -95,7 +95,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/DS040.BIN",
     "size": 15048,
-    "sha1": "eb9d26995d8edfb2fbc65cc209e102f97181ba1b"
+    "sha1": "a97e68ce5ea275dc28521f99f21cccdf2db54a89"
    }
   },
   {
@@ -111,7 +111,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC001_02.BIN",
     "size": 30844,
-    "sha1": "3935a7ebd02a1d65a801313bf829e6f262784b4d"
+    "sha1": "c6a3ef8d890a9c436b610af19e0448b5fc5e5b0b"
    }
   },
   {
@@ -127,7 +127,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC003_01.BIN",
     "size": 43740,
-    "sha1": "6f3f0a45561fc355d7991eed0291517ba0e2aca5"
+    "sha1": "7ba54d8e1b1c8c3dd83245b33890c13761f03717"
    }
   },
   {
@@ -143,7 +143,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC003_04.BIN",
     "size": 30644,
-    "sha1": "e46e8e9e5503ae2ce135f96250e99a576a634816"
+    "sha1": "903bb60f4605337e3852c896be12bfc3e9a2eb8f"
    }
   },
   {
@@ -159,7 +159,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC005_01.BIN",
     "size": 30592,
-    "sha1": "cb98d27d38e4f13b246620eae04f5bc6742375d2"
+    "sha1": "fb39ee91528ceb9560cf7d9941b7e6d0eb72b0ad"
    }
   },
   {
@@ -191,7 +191,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC006_04.BIN",
     "size": 33008,
-    "sha1": "b4b32c3cc8ddd324f41acff9e623b70e290c93ad"
+    "sha1": "75ba0eedc586824f6af89bd8460e87bd401cf1df"
    }
   },
   {
@@ -207,7 +207,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC007_01.BIN",
     "size": 37196,
-    "sha1": "2c9a879872ff0fd2bb144755b22e7b0c9e316fa4"
+    "sha1": "5afe8426f3982bd40730a4e5b0070c729e616c41"
    }
   },
   {
@@ -223,7 +223,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_00.BIN",
     "size": 48564,
-    "sha1": "8fb528ed5435a81f39d135f84983c768d851ee23"
+    "sha1": "0f1859c322ed98637192af7174f78233f11ed0ac"
    }
   },
   {
@@ -239,7 +239,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_03.BIN",
     "size": 66636,
-    "sha1": "7ad87b105d661913502aec9d0be310bbcdd20dc1"
+    "sha1": "2b5f311e6784ee5715ec444a1cb27687c10a663f"
    }
   },
   {
@@ -255,7 +255,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_04.BIN",
     "size": 23400,
-    "sha1": "ca5e11494a754e5cb4841247a8a257b345893b8b"
+    "sha1": "e098fa82383111a47f8eb118f52e14c6a02b91cf"
    }
   },
   {
@@ -271,7 +271,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_05.BIN",
     "size": 37520,
-    "sha1": "a89c22db046f8a56528e02fa4c304d42e29146ed"
+    "sha1": "e9bfde753a5fe634d3057fcee60132d44bc8a0a6"
    }
   },
   {
@@ -287,7 +287,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_01.BIN",
     "size": 61364,
-    "sha1": "23288b5f26ab532964d09a7c4fbb182d1b1dfd6e"
+    "sha1": "9d581051d8451e460aabaa35568bb1df586dfc62"
    }
   },
   {
@@ -303,7 +303,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_02.BIN",
     "size": 46032,
-    "sha1": "78cc43377a02fe0bf7212ab106b8572d5007e797"
+    "sha1": "ccf81f87ca013d7b86d6243bf1797ff421d35841"
    }
   },
   {
@@ -319,7 +319,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_04.BIN",
     "size": 68112,
-    "sha1": "0bb5d4c61ae8b4576102c5148aca54583df3669c"
+    "sha1": "3688ac7ccb58f5407364b35c5d20aaae37220a7b"
    }
   },
   {
@@ -335,7 +335,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_00.BIN",
     "size": 29196,
-    "sha1": "7b121de0bd0dafc370e597a7aa9a072a57c376b0"
+    "sha1": "1581f93420d383cc52c3ed7cfbb1a0a3595c8c59"
    }
   },
   {
@@ -351,7 +351,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_01.BIN",
     "size": 22560,
-    "sha1": "5302be0f2ab50192336b62fd63edfb7b5dd4b98d"
+    "sha1": "feca538640cf51a5c6b15c80ab4d94d6f1df24cc"
    }
   },
   {
@@ -367,7 +367,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_02.BIN",
     "size": 41800,
-    "sha1": "63af419730789958167e5c97e60c18ee89b42884"
+    "sha1": "bcc9956148e8290ecb133ec0a8fc6dda20a1c0de"
    }
   },
   {
@@ -383,7 +383,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_00.BIN",
     "size": 32524,
-    "sha1": "212f2144b4b4493a159417a7d3328cc5ee5b4233"
+    "sha1": "54b3d5837310f3cd05a2acb4e3d1864848849c58"
    }
   },
   {
@@ -399,7 +399,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_01.BIN",
     "size": 37288,
-    "sha1": "0954e03bf6d50aeefdf8e998ff32d1022955906a"
+    "sha1": "d0c27358b9d0743ad7af86d8d6fa0070d7d130d0"
    }
   },
   {
@@ -415,7 +415,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_02.BIN",
     "size": 38624,
-    "sha1": "3db9a4a4d9ff378477c866da674bc85b93de8f26"
+    "sha1": "428095e4b98eadbc5d0f7424739f94be69c54ff1"
    }
   },
   {
@@ -431,7 +431,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/LOGO_CAUTION.mp4",
     "size": 510473,
-    "sha1": "260e306bee9e0abbeab690d07eb9c4cb01d1092d"
+    "sha1": "8d14dceeb4ea6af54e088a5bcb04bad51e4cdf16"
    }
   },
   {
@@ -447,7 +447,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/LOGO_KT.mp4",
     "size": 314967,
-    "sha1": "7ba4f46185e615e6b7cd97a7e3d6d8032590783a"
+    "sha1": "5622a85a57dfb5fd8f5f319a007fbbce1f0fb62f"
    }
   },
   {
@@ -463,7 +463,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/ENDING.mp4",
     "size": 50898768,
-    "sha1": "a1011c9483615135eef07e87acc2c12113058513"
+    "sha1": "ff7b784aa374e4e6f28f3865857cd71d4f9140e3"
    }
   },
   {
@@ -479,7 +479,7 @@
    "target": {
     "path": "rePatch/PCSG00954/eboot.bin",
     "size": 7445704,
-    "sha1": "3873a875406431d007d7f24046cb2e576b2e9f76"
+    "sha1": "07f8582c23418544fc5449acfa3380718a7c62cf"
    }
   },
   {
@@ -495,7 +495,7 @@
    "target": {
     "path": "rePatch/PCSG00954/eboot.bin",
     "size": 7457560,
-    "sha1": "1049d18ce79702605d16fe5a2d3d2603bb2c86c4"
+    "sha1": "d417b2979ecae2b61d9d75a861114304b615ae1a"
    }
   }
  ]

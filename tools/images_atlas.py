@@ -120,6 +120,7 @@ SPRITES = {
         ((1125, 491, 1330, 514), (212, 484, 418, 508), 'c'),   # 敗北条件変更 -> Defeat conditions changed
         ((209, 499, 414, 522), (1208, 493, 1414, 516), 'c'),   # 手柄 banner -> Feat
         ((417, 499, 622, 522), (1784, 501, 1990, 526), 'c'),   # 次の一手 banner -> Stratagems
+        ((1310, 597, 1348, 631), (1652, 556, 1692, 584), '~c'),  # 討 (KO counter) -> KOs
     ],
 }
 
@@ -127,19 +128,22 @@ SPRITES = {
 # Result stamps (1ST 7): the Vita draws each result as two kanji sprites (勝+利, 敗+北, 失+敗, 終+了), the PS4 as
 # one English word. The word is cut at the letter gap nearest to the two sprites' width ratio and the halves go into
 # the two sprites at one common scale: the first half right-aligned, the second left-aligned, so they join up.
-# {(entry, texture): [(ps4_word_rect, first_kanji_rect, second_kanji_rect), ...]} (Vita-scale rects)
+# {(entry, texture): [(ps4_word_rect, first_kanji_rect, second_kanji_rect[, shift]), ...]} (Vita-scale rects).
+# shift: the game draws the second kanji lower than the first (a staggered stamp); the halves are moved apart
+# vertically by this many texture px (first down, second up) so the word lines up (終了: measured on hardware).
 STAMPS = {
     (7, 0): [
         ((1574, 282, 1853, 368), (1725, 367, 1864, 516), (1738, 231, 1845, 350)),   # 勝利 -> Victory
         ((1283, 285, 1536, 365), (1885, 317, 2018, 465), (1293, 299, 1401, 417)),   # 敗北 -> Defeat
         ((1568, 185, 1803, 267), (1904, 7, 2030, 149), (1909, 179, 2017, 297)),     # 失敗 -> Failed!
-        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354)),     # 終了 -> Finished!
+        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), 30),  # 終了 -> Finished!
     ],
 }
 
 
-def split_word(word, r1, r2):
-    """Cut `word` (cropped art) in two for sprites r1 and r2: returns [(r1, art1, 'r'), (r2, art2, 'l')]."""
+def split_word(word, r1, r2, shift=0):
+    """Cut `word` (cropped art) in two for sprites r1 and r2: returns [(r1, art1, 'r'), (r2, art2, 'l')].
+    `shift`: px the second half is drawn lower on screen than the first, compensated in the art."""
     box = word.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
     word = word.crop(box)
     w1, w2 = r1[2] - r1[0], r2[2] - r2[0]
@@ -151,6 +155,14 @@ def split_word(word, r1, r2):
     parts = [word.crop((0, 0, cut, word.height)), word.crop((cut, 0, word.width, word.height))]
     k = min(w1 / parts[0].width, w2 / parts[1].width, (r1[3] - r1[1]) / word.height, (r2[3] - r2[1]) / word.height)
     parts = [im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS) for im in parts]
+    if shift:       # the art is centred vertically in its sprite: pad the first half on top, the second below
+        assert parts[0].height + shift <= r1[3] - r1[1] and parts[1].height + shift <= r2[3] - r2[1]
+        pads = []
+        for im, top in ((parts[0], shift), (parts[1], 0)):
+            c = Image.new('RGBA', (im.width, im.height + shift), (0, 0, 0, 0))
+            c.paste(im, (0, top))
+            pads.append(c)
+        parts = pads
     return [(r1, parts[0], 'r'), (r2, parts[1], 'l')]
 
 
@@ -273,8 +285,8 @@ def build(v, p, mp):
         sprites = list(SPRITES.get(key, []))
         if key in AUTO:
             sprites += auto_pairs(decode(d, t), ps4, *AUTO[key])
-        for pr, r1, r2 in STAMPS.get(key, []):
-            sprites += split_word(ps4.crop(pr), r1, r2)
+        for pr, r1, r2, *shift in STAMPS.get(key, []):
+            sprites += split_word(ps4.crop(pr), r1, r2, *shift)
         new = patch_texture(d, t, sprites, ps4)
         s = data_start(d, t)
         out[entry] = d[:s] + new + d[s + len(new):]
