@@ -1,7 +1,21 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.1.0 test release, waiting for the hardware test** (2026-11-28). Text, font, images, movies and the
-release pipeline (xdelta, web patcher, apply_patches.py, English name) are done; checked in Vita3K.
+Status: **v0.1.0 tested on a real Vita (user, 2026-12); fixes for that report built, v0.2.0 next** (2026-12-06).
+
+v0.1.0 hardware report and what changed:
+- Text too small: the Japanese uses the same em, Latin only looks smaller. Latin quads are now 1.125 em tall
+  (eboot cave, `build_eboot.py VSCALE`), width unchanged, so wrapping is unaffected
+- Screen headers Japanese (settings, save/load, pause, map, ...): 426 header / name banner / chapter card textures
+  from the PS4 (`tools/images_headers.py`); お役目 / 長期合戦 / 合戦 / 達成 / 了 sprites (atlas 17)
+- Cutscene dialogue Japanese: subtitle files 1ST 2469-2496 ported from the PS4 with the Vita timings
+- Popup / dialogue overflow: every string of a text-box group is wrapped (also the one-line ones); tips 22-24 em
+- Names without a space (SanadaMasayuki): composer patched to sprintf("%s %s", given, family) -> Masayuki Sanada
+- Button guide words run together: the guide bar drops spaces; guide strings use '|', drawn as a blank
+- Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
+  Companion bars re-cut
+- Shop: Proficiency -> Prof., Purchase price -> Price (slots clip at ~3.2 em). Green bar spot: not identified,
+  maybe a long skill name (126 /5/*), needs a screenshot
+- Japanese ticker on the title screen: not in the game files (server news, needs network): cannot be patched
 
 ## Hardware test checklist (build/rePatch = 1.05; for 1.00 use build/eboot/100/eboot.bin and skip _ForPatch)
 
@@ -98,7 +112,8 @@ patcher, and an optional English home-screen name.
       plates (20.1, auto-paired), chapter titles (22.1), Chronicles header (23)
 - [x] Result stamps (7): each English word split over the two kanji sprites; condition banners, Feat, Stratagems
 - [x] Map names (2788-2794, PS4 twin +7), ending card (2795, drawn)
-- [ ] Left Japanese: season bars (5.2, picture + text, PS4 bars shaped differently); 環境設定 header (not found).
+- [x] Screen headers (9726-10047), name banners (10418-10486), chapter cards (10537-10572), atlas 17
+- [ ] Left Japanese: season bars (5.2, picture + text, PS4 bars shaped differently).
       Not used by this game (no help text, Japanese on the PS4 too): 14.1 manor menu / MobileJOY, 10 shop words
       (skill gems, limit break), 9 officer creation, 19
 - [x] Movies: only LOGO_CAUTION has burned-in Japanese (also on PS4): English card (`tools/build_movies.py`);
