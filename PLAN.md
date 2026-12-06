@@ -1,10 +1,12 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.1.0 tested on a real Vita (user, 2026-12); fixes for that report built, v0.2.0 next** (2026-12-06).
+Status: **v0.3.0 test build** (2026-12-06): Latin text 1.125x in both directions, English news ticker.
 
 v0.1.0 hardware report and what changed:
-- Text too small: the Japanese uses the same em, Latin only looks smaller. Latin quads are now 1.125 em tall
-  (eboot cave, `build_eboot.py VSCALE`), width unchanged, so wrapping is unaffected
+- Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
+  v0.3.0 (user: still small, make it proportional) scales width too (K = VSCALE = textwrap_vita.SCALE = 1.125).
+  Town/base talk boxes get 3 rows like event dialogue, overflowing strings may use 5% more than the widest
+  Japanese line, 102 more shortened lines in text/own/short.json: 0 overflows
 - Screen headers Japanese (settings, save/load, pause, map, ...): 426 header / name banner / chapter card textures
   from the PS4 (`tools/images_headers.py`); お役目 / 長期合戦 / 合戦 / 達成 / 了 sprites (atlas 17)
 - Cutscene dialogue Japanese: subtitle files 1ST 2469-2496 ported from the PS4 with the Vita timings
@@ -15,7 +17,10 @@ v0.1.0 hardware report and what changed:
   Companion bars re-cut
 - Shop: Proficiency -> Prof., Purchase price -> Price (slots clip at ~3.2 em). Green bar spot: not identified,
   maybe a long skill name (126 /5/*), needs a screenshot
-- Japanese ticker on the title screen: not in the game files (server news, needs network): cannot be patched
+- Japanese ticker on the title screen: downloaded through PSN TSS (sceNpTssGetDataAsync slot 0) into a global
+  table (64 x 0x10c, text at +0xC). An eboot cave rewrites it after the download: keyword hash -> English line
+  (text/ticker.json), anything else -> a generic line. Cave = an unreferenced function (static check only):
+  confirm on hardware
 
 ## Hardware test checklist (build/rePatch = 1.05; for 1.00 use build/eboot/100/eboot.bin and skip _ForPatch)
 
