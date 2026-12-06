@@ -26,6 +26,7 @@ import collections
 import hashlib
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -41,6 +42,12 @@ from textwrap_vita import Metrics, fixup                     # noqa: E402
 BATTLE_BOXES = {'/2': (21.0, 2), '/3': (24.0, 2)}
 
 
+# Other known boxes, per 1ST entry: {entry: {parent ('/x/*' = every group under /x/): (width em, lines)}}
+ENTRY_BOXES = {
+    136: {'/3/*': BATTLE_BOXES['/3']},     # officers' generic battle lines: shown in the battle dialogue box
+}
+
+
 def battle_boxes(node):
     n = node.node if isinstance(node, Zip) else node
     if isinstance(n, Cont) and len(n.kids) == 8 and isinstance(n.kids[2], WList):
@@ -51,35 +58,83 @@ def battle_boxes(node):
 def fill(tr, metrics, where, items, twins, boxes=None):
     """Translate the Japanese strings `items` of one entry/file and wrap them.
 
-    Strings are grouped by their parent (one list or table = one kind of text box). A group's wrap width is its
-    widest Japanese line among multi-line strings, and its line limit the most lines a Japanese string has.
-    Single-line Japanese strings (labels, names) are not wrapped. `boxes` = {parent: (width, lines)} for known
-    boxes, where every string is wrapped."""
+    Strings are grouped by their parent (one list or table = one kind of text box). A group that has multi-line
+    Japanese strings is a text box: all its strings are wrapped (also the ones that are one line in Japanese) to
+    the box width = the widest Japanese line, ignoring outliers (lines over 110% of the 95th percentile: a few
+    Japanese lines are longer than their box and rely on the engine), and its line limit is the most lines a
+    Japanese string has. Groups of single-line strings (labels, names) are not wrapped. `boxes` = {parent:
+    (width, lines)} for known boxes."""
     boxes = boxes or {}
     groups = {}
     for path, h, k in items:
         groups.setdefault(path.rsplit('/', 1)[0], []).append((path, h, k))
     for parent, group in groups.items():
         jas = [get(h, k).decode('utf-8') for _, h, k in group]
-        multi = [j for j in jas if '\n' in j]
-        limit = max((metrics.width(line) for j in multi for line in j.split('\n')), default=None)
+        widths = sorted(metrics.width(line) for j in jas if '\n' in j for line in j.split('\n'))
+        limit = hard = None
+        if widths:
+            p95 = widths[min(len(widths) - 1, int(len(widths) * 0.95))]
+            limit, hard = max(w for w in widths if w <= p95 * 1.1), widths[-1]
         max_lines = max((j.count('\n') + 1 for j in jas), default=1)
-        fixed = parent in boxes
+        fixed = next((boxes[b] for b in boxes if parent == b or (b.endswith('/*') and parent.startswith(b[:-1]))),
+                     None)
         if fixed:
-            limit, max_lines = boxes[parent]
+            limit, max_lines = fixed
+            hard = limit
         elif '/t' in group[0][0] and limit:
-            # event/scenario text box (string tables): Japanese lines use up to 3 rows and ~27 em
-            limit, max_lines = max(limit, 25.0), max(max_lines, 3)
+            # event/scenario dialogue box (string tables): 3 rows; measured on hardware, 24 em fit the box
+            limit, max_lines, hard = min(max(limit, 22.0), 24.0), max(max_lines, 3), 25.0
         for (path, h, k), ja in zip(group, jas):
             en = tr(f'{where}{path}', get(h, k), twins.get(path))
             if en is None:
                 continue
             s = fixup(en.decode('utf-8'))
-            if ('\n' in ja or fixed) and limit:
-                s = metrics.wrap(s, limit)
+            if not limit and '\u3000' in ja and any('\ue000' <= c <= '\uf8ff' for c in ja):
+                s = s.replace(' ', '|')         # button guide: the bar drops spaces; '|' is a blank (build_font)
+            if limit:
+                one = s
+                s = metrics.wrap(one, limit)
+                if s.count('\n') + 1 > max_lines and hard > limit:
+                    # too many lines at the usual width: use the widest Japanese line instead
+                    s = metrics.wrap(one, hard)
                 if s.count('\n') + 1 > max_lines:
                     tr.report.append(f'{where}{path}\tLINES {s.count(chr(10)) + 1} > {max_lines}\t{limit:.1f} em\t{s!r}')
             put(h, k, s.encode('utf-8'))
+
+SUB_MAGIC = b'\x62\x29\x00\x00'
+SUB_EM = 31.0           # widest Japanese subtitle line (em); longer English lines are split in two
+
+
+def subtitle_records(d: bytes):
+    """Cutscene subtitles (1ST 2469-2496): u32 0x2962, u32 n, n x u32 offset; each record = f32 start, f32 end,
+    UTF-8 text (Japanese with #reading#kanji# ruby), NUL, zero padding to 4 bytes."""
+    n, = struct.unpack_from('<I', d, 4)
+    out = []
+    for o in struct.unpack_from(f'<{n}I', d, 8):
+        out.append((d[o:o + 8], d[o + 8:d.index(b'\0', o + 8)]))
+    return out
+
+
+def subtitles(d: bytes, dp: bytes, metrics, report, where):
+    """The PS4 twin's English lines with the Vita timings (same record count required)."""
+    a, b = subtitle_records(d), subtitle_records(dp) if dp[:4] == SUB_MAGIC else []
+    if len(a) != len(b) or not a:
+        report.append(f'{where}\tsubtitles: {len(a)} Vita records, {len(b)} PS4')
+        return None
+    recs = []
+    for (times, ja), (_, en) in zip(a, b):
+        s = fixup(en.decode('utf-8').strip())
+        w = metrics.width(s)
+        if w > SUB_EM:
+            s = metrics.wrap(s, max(w / 2 + 1.5, w - SUB_EM))
+        recs.append(times + s.encode('utf-8') + b'\0')
+    head = 8 + 4 * len(recs)
+    offs, body = [], b''
+    for r in recs:
+        offs.append(head + len(body))
+        body += r + b'\0' * (-len(r) % 4)
+    return d[:4] + struct.pack(f'<I{len(recs)}I', len(recs), *offs) + body
+
 
 ROOT = Path(__file__).resolve().parent.parent
 TID = 'PCSG00954'
@@ -225,9 +280,15 @@ def main():
 
     # pass 1: parse text entries, pair with the PS4 strings, learn official ja -> en
     work = []
+    subs = {}
     for i in range(len(v)):
         d = v.read(i)
         if d[:4] in SKIP_MAGIC:
+            continue
+        if d[:4] == SUB_MAGIC and i in mp:
+            new = subtitles(d, p.read(mp[i]), metrics, tr.report, f'1ST:{i}')
+            if new:
+                subs[i] = new
             continue
         node = parse(d)
         items = [(path, h, k) for path, h, k in strings(node) if has_jp(get(h, k))]
@@ -243,16 +304,17 @@ def main():
         work.append((i, d, node, items, twins))
 
     # pass 2: translate
-    changes = {}
+    changes = dict(subs)
     for i, d, node, items, twins in work:
-        fill(tr, metrics, f'1ST:{i}', items, twins, battle_boxes(node))
+        fill(tr, metrics, f'1ST:{i}', items, twins, {**battle_boxes(node), **ENTRY_BOXES.get(i, {})})
         out = build(node)
         if out != d:
             changes[i] = out
     out_dir = Path(a.out) / 'Data'
     out_dir.mkdir(parents=True, exist_ok=True)
     rewrite(v, out_dir / 'LINKDATA_1ST.BIN', changes)
-    print(f'LINKDATA_1ST.BIN: {len(changes)} of {len(work)} text entries changed')
+    print(f'LINKDATA_1ST.BIN: {len(changes) - len(subs)} of {len(work)} text entries changed, '
+          f'{len(subs)} subtitle entries')
 
     # 1.05 update files: paired with the PS4 twin of the 1ST entry they replace
     for rel, entry in FORPATCH.items():

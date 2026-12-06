@@ -61,6 +61,11 @@ def baseline(ft):
     return 1 + asc
 
 
+# '|' is drawn as a second space: the button guide bar drops ASCII spaces, so its English uses '|' between words
+# (tools/build_text.py; other text never has '|', textwrap_vita.FIXUPS turns it into '/').
+BLANK = '|'
+
+
 def build(vita_font: bytes, codes):
     ft = load_font()
     base = baseline(ft)
@@ -72,9 +77,9 @@ def build(vita_font: bytes, codes):
         w = 0
         if 0x20 <= c < 0x7f:
             ch = chr(c)
-            w = min(CELL, round(ft.getlength(ch)) + 1)
+            w = min(CELL, round(ft.getlength(' ' if ch == BLANK else ch)) + 1)
             cx, cy = (i % COLS) * CELL, (i // COLS) * CELL
-            if cy + CELL <= PAGE and ch != ' ':
+            if cy + CELL <= PAGE and ch not in (' ', BLANK):
                 cell = Image.new('L', (CELL, CELL), 0)
                 ImageDraw.Draw(cell).text((1, base), ch, font=ft, fill=255, anchor='ls')
                 cell.paste(0, (0, 0, CELL, 1))                  # keep the first and last rows empty: the
