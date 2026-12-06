@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent / 're'))
 from velf import VitaElf   # noqa: E402
 
 DESC_VA = 0x81601124        # 1.00 eboot
-SCALE = 1.0                 # Latin glyph squeeze: eboot constant K = SCALE (tools/build_eboot.py)
+SCALE = 1.125               # Latin glyph scale: eboot K = SCALE (width) and VSCALE (height), tools/build_eboot.py
 NAME_EM = 4.5               # an officer/place name substituted for a tag like [CP][0011]
 
 # characters the font lacks -> what to write instead

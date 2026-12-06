@@ -84,6 +84,10 @@ def fill(tr, metrics, where, items, twins, boxes=None):
         elif '/t' in group[0][0] and limit:
             # event/scenario dialogue box (string tables): 3 rows; measured on hardware, 24 em fit the box
             limit, max_lines, hard = min(max(limit, 22.0), 24.0), max(max_lines, 3), 25.0
+        elif limit and limit >= 24.5 and max_lines == 2:
+            # town / base camp talk (134, 132, 9149-9162, _ForPatch Basecamp): the same 3-row dialogue box as the
+            # events (about 24.5 em wide); the Japanese only never needed the third row
+            max_lines = 3
         for (path, h, k), ja in zip(group, jas):
             en = tr(f'{where}{path}', get(h, k), twins.get(path))
             if en is None:
@@ -98,9 +102,14 @@ def fill(tr, metrics, where, items, twins, boxes=None):
                     # too many lines at the usual width: use the widest Japanese line instead
                     s = metrics.wrap(one, hard)
                 if s.count('\n') + 1 > max_lines:
-                    tr.report.append(f'{where}{path}\tLINES {s.count(chr(10)) + 1} > {max_lines}\t{limit:.1f} em\t{s!r}')
+                    # last resort: the boxes measured on hardware are 2-10% wider than their widest Japanese line
+                    s = metrics.wrap(one, max(hard, limit) * SPARE)
+                if s.count('\n') + 1 > max_lines:
+                    tr.report.append(f'{where}{path}\tLINES {s.count(chr(10)) + 1} > {max_lines}\t{limit:.1f} em\t{s!r}'
+                                     f'\t{key(get(h, k))}')
             put(h, k, s.encode('utf-8'))
 
+SPARE = 1.05            # box width / widest Japanese line assumed safe (fallback for strings that overflow)
 SUB_MAGIC = b'\x62\x29\x00\x00'
 SUB_EM = 31.0           # widest Japanese subtitle line (em); longer English lines are split in two
 
