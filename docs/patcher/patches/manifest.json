@@ -1,5 +1,5 @@
 {
- "version": "0.3.0",
+ "version": "0.3.1",
  "titleId": "PCSG00954",
  "files": [
   {
@@ -14,8 +14,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/LINKDATA_1ST.BIN",
-    "size": 947472384,
-    "sha1": "07752f6944352293e51310672b28bf03a6f26b55"
+    "size": 947464192,
+    "sha1": "460ac159407630ba28acaeca186adc10b85b5df1"
    }
   },
   {
@@ -431,7 +431,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/LOGO_CAUTION.mp4",
     "size": 510473,
-    "sha1": "0b786a2f692e629e2988540bb12defdb631ac92a"
+    "sha1": "28a003ed6ad41bbba452f73f4ba3432cb696cd11"
    }
   },
   {
@@ -447,7 +447,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/LOGO_KT.mp4",
     "size": 314967,
-    "sha1": "c0868b01860ec38c75aad7b37c99a6fe51e14bc8"
+    "sha1": "779388720bc0a8265bff83ec2220cacb174e759c"
    }
   },
   {
@@ -463,7 +463,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/ENDING.mp4",
     "size": 50898768,
-    "sha1": "6ad7c39254e1a0a6c96523d9b3019f9edf87f400"
+    "sha1": "7e4bc11a3b4c6c029ace7bc4ac4c9dbffe314abd"
    }
   },
   {
@@ -479,7 +479,7 @@
    "target": {
     "path": "rePatch/PCSG00954/eboot.bin",
     "size": 7445704,
-    "sha1": "4790e6080f552ae812eb32869d90c64fad6d6030"
+    "sha1": "bbe6f363fee2493f5aa5a570f1468c23f930065d"
    }
   },
   {
@@ -495,7 +495,7 @@
    "target": {
     "path": "rePatch/PCSG00954/eboot.bin",
     "size": 7457560,
-    "sha1": "d4cb682be313ad2d488a6a7e1c6488e6f2dd454b"
+    "sha1": "086eb2aa7f76fa3dcd2fec536eed0cf1b1d96539"
    }
   }
  ]
