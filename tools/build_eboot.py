@@ -112,22 +112,24 @@ NAME_SEQS = [  # pattern with ?? wildcards, replacement (one table base in r5, f
 
 # Title-screen news ticker: downloaded at boot through PSN TSS (sceNpTssGetDataAsync, slot 0) into a global table
 # G+0x38: 64 entries of 0x10c bytes (u32 start date, u32 end date, u32, char text[0x100], UTF-8), read only by the
-# ticker (text at G + 0x44 + i * 0x10c). Right after the download the title state calls a get-date function
-# (r0 = sp) before checking the entries' dates; that 'bl' goes to a cave that first rewrites every non-empty text
+# ticker (text at G + 0x44 + i * 0x10c). After the download the title state checks the entries' dates; its
+# 'adds.w r2, r1, #0x38' (r1 = G, loaded by relocated movw/movt) becomes a b.w to a cave that rewrites every text
 # with English from text/ticker.json (a keyword found in the text, matched by FNV-1a hash -> its line; anything
-# else -> the default line; all-ASCII texts (empty or already English) are skipped, so running twice changes nothing), then
-# tail-calls the date function. The cave is an unreferenced function.
-TICKER_HOOK = '0028e2d16420bdf8021001fb00f0bdf8001042f2107201fb0206'   # the 'bl date' is the 4 bytes before
-TICKER_READ = '44315ff4867200fb0217'      # adds r1,#0x44; movs.w r2,#0x10c; mla (movw/movt r1, G before it)
+# else -> the default line; all-ASCII texts, empty or already English, are skipped), then does the 'adds.w' and
+# jumps back. The cave is an unreferenced function.
+#
+# Code caves must be position independent: the eboot is ET_SCE_RELEXEC and is not always loaded at 0x81000000
+# (absolute addresses in new code broke on hardware), so new code only uses pc-relative addresses, and nothing may
+# be written over a relocation target (the loader rewrites those): see check_relocs().
+TICKER_HOOK = '11f138023c3100251468'      # adds.w r2,r1,#0x38; adds r1,#0x3c; movs r5,#0; ldr r4,[r2]
 TICKER_CAVE = '2de9f04fadf2544dddf8784488460890'                       # dead function (1.00 0x813d19f4)
-TICKER_CAVE_SIZE = 0x3c0                  # of 0x4f0 free bytes; NAME_CAVE uses the rest
-NAME_CAVE = 0x3c0
+TICKER_AT, TICKER_SIZE = 0x170, 0x280     # relocations in the dead function end at +0x16c
+NAME_CAVE = 0x3f0                         # up to 0x4f0
 # general name builder: add r0,sp,#0; blx strlen; adds r0,r6,r0; add r1,sp,#0x20; blx strcpy; b done
 NAME_JOIN = '00a8????????301808a9????????'
-TICKER_ASM = '''
+TICKER_ASM = """
     push {{r0-r7, lr}}
-    movw r4, #{e0lo}
-    movt r4, #{e0hi}
+    add.w r4, r1, #0x38
     movs r5, #64
 entry:
     add.w r6, r4, #0xc
@@ -137,8 +139,7 @@ ascii:
     cbz r0, next
     cmp r0, #0x80
     blo ascii
-    movw r7, #{tlo}
-    movt r7, #{thi}
+    adr.w r7, #{table}
 key:
     ldr r0, [r7]
     cbz r0, found
@@ -168,6 +169,7 @@ nextkey:
     b key
 found:
     ldr r1, [r7, #8]
+    add r1, r7
     mov r0, r6
 copy:
     ldrb r2, [r1], #1
@@ -179,43 +181,78 @@ next:
     subs r5, #1
     bne entry
     pop {{r0-r7, lr}}
-    b.w #{date}
-'''
+    adds.w r2, r1, #0x38
+    b.w #{back}
+"""
 
 
-def ticker_patch(elf: bytearray, ks, md):
+def ticker_patch(elf: bytearray, ks, md, put):
+    """Returns the file offset of the dead function used as cave."""
     info = json.loads((ROOT / 'text/ticker.json').read_text(encoding='utf-8'))
-    hook = find_one(elf, TICKER_HOOK, 'ticker-hook') - 4
-    bl = next(md.disasm(bytes(elf[hook:hook + 4]), to_va(elf, hook)))
-    assert bl.mnemonic == 'bl', bl
-    date = int(bl.op_str.lstrip('#'), 16)
-    rd = find_one(elf, TICKER_READ, 'ticker-read') - 8
-    mov = list(md.disasm(bytes(elf[rd:rd + 8]), to_va(elf, rd)))
-    assert [i.mnemonic for i in mov] == ['movw', 'movt'], mov
-    g = int(mov[0].op_str.split('#')[1], 16) | int(mov[1].op_str.split('#')[1], 16) << 16
-    e0 = g + 0x38
+    hook = find_one(elf, TICKER_HOOK, 'ticker-hook')
     cave = find_one(elf, TICKER_CAVE, 'ticker-cave')
-    cva = to_va(elf, cave)
+    at = cave + TICKER_AT
+    cva, hva = to_va(elf, at), to_va(elf, hook)
 
     def code(table):
-        src = TICKER_ASM.format(e0lo=e0 & 0xffff, e0hi=e0 >> 16, tlo=table & 0xffff, thi=table >> 16, date=date)
-        return bytes(ks.asm(src, cva)[0])
-    n = len(code(cva))
+        return bytes(ks.asm(TICKER_ASM.format(table=table, back=hva + 4), cva)[0])
+    n = len(code(cva + 0x100))
     table_va = cva + (n + 3) // 4 * 4
+    assert len(code(table_va)) == n
     msgs = info['messages'] + [{'fnv': '0', 'len': 0, 'en': info['default']}]
-    str_va = table_va + 12 * len(msgs)
     table, strs = b'', b''
-    for m in msgs:
+    base = 12 * len(msgs)
+    for k, m in enumerate(msgs):
         en = m['en'].encode('utf-8') + b'\0'
         assert len(en) <= 0x100, m['en']
-        table += struct.pack('<III', m['len'], int(m['fnv'], 16), str_va + len(strs))
+        table += struct.pack('<III', m['len'], int(m['fnv'], 16), base - 12 * k + len(strs))   # from the entry
         strs += en
     blob = code(table_va)
     blob = blob + b'\0' * (table_va - cva - len(blob)) + table + strs
-    assert len(blob) <= TICKER_CAVE_SIZE, len(blob)
-    elf[cave:cave + len(blob)] = blob
-    elf[hook:hook + 4] = bytes(ks.asm(f'bl #{cva}', to_va(elf, hook))[0])
+    assert len(blob) <= TICKER_SIZE, len(blob)
+    check_relocs(elf, at, len(blob))
+    elf[at:at + len(blob)] = blob
+    put(hook, f'b.w #{cva}', 4)
     return cave
+
+
+def reloc_targets(elf):
+    """VAs the loader rewrites: targets of the SCE relocations (segments of type 0x60000000, prx2 format)."""
+    phoff, = struct.unpack_from('<I', elf, 28)
+    n, = struct.unpack_from('<H', elf, 44)
+    ph = [struct.unpack_from('<8I', elf, phoff + 32 * i) for i in range(n)]
+    out = set()
+    for p in ph:
+        if p[0] != 0x60000000:
+            continue
+        o, end = p[1], p[1] + p[4]
+        while o < end:
+            w0, = struct.unpack_from('<I', elf, o)
+            datseg = (w0 >> 16) & 0xf
+            if w0 & 0xf:                                    # short entry
+                w1, = struct.unpack_from('<I', elf, o + 4)
+                out.add(ph[datseg][2] + ((w0 >> 20) | ((w1 & 0x3ff) << 12)))     # addend = w1 >> 10
+                o += 8
+            else:
+                off, = struct.unpack_from('<I', elf, o + 8)
+                out.add(ph[datseg][2] + off)
+                if (w0 >> 20) & 0xff:                       # second relocation dist2 halfwords further
+                    out.add(ph[datseg][2] + off + ((w0 >> 28) & 0xf) * 2)
+                o += 12
+    return out
+
+
+_RELOCS = {}
+
+
+def check_relocs(elf, off, size):
+    key = id(elf)
+    if key not in _RELOCS:
+        _RELOCS[key] = reloc_targets(elf)
+    va = to_va(elf, off)
+    hit = [t for t in _RELOCS[key] if va - 3 <= t < va + size]
+    if hit:
+        raise SystemExit(f'patch at {va:#x} (+{size}) overlaps relocation targets {[hex(t) for t in hit]}')
 
 
 def segments(elf):
@@ -246,10 +283,22 @@ def code_patches(elf: bytearray):
     from keystone import Ks, KS_ARCH_ARM, KS_MODE_THUMB
     ks, md = Ks(KS_ARCH_ARM, KS_MODE_THUMB), Cs(CS_ARCH_ARM, CS_MODE_THUMB)
 
-    def put(off, asm, size):
-        code = bytes(ks.asm(asm, to_va(elf, off))[0])
-        assert len(code) <= size, (asm, len(code), size)
-        elf[off:off + size] = code + b'\x00\xbf' * ((size - len(code)) // 2)
+    def asm(src, off):
+        return bytes(ks.asm(src, to_va(elf, off))[0])
+
+    def put(off, src, size, data=b''):
+        code = asm(src, off)
+        assert len(code) + len(data) <= size, (src, len(code), size)
+        if data:
+            code += b'\x00\xbf' * ((size - len(code) - len(data)) // 2) + data
+        out = code + b'\x00\xbf' * ((size - len(code)) // 2)
+        check_relocs(elf, off, len(out))
+        elf[off:off + len(out)] = out
+
+    def pcrel(reg, target, at):
+        """movw/movt/add pc loading `target` (a VA in the same segment) at file offset `at`; position independent."""
+        d = target - (to_va(elf, at) + 8 + 4)                # 'add reg, pc' is 8 bytes in; it reads pc = itself + 4
+        return f'movw {reg}, #{d & 0xffff}; movt {reg}, #{(d >> 16) & 0xffff}; add {reg}, pc'
 
     # taller Latin
     hook = find_one(elf, HOOK.replace(' ', ''), 'height-hook') + 4
@@ -259,9 +308,9 @@ def code_patches(elf: bytearray):
     put(hook, f'b.w #{to_va(elf, cave)}', 4)
     put(cave, f'vmov.f32 s7, #{g}; vmul.f32 s6, s7, s19; vmov.f32 s7, #0.5; vmls.f32 s3, s6, s7; '
               f'vadd.f32 s7, s3, s19; vadd.f32 s7, s7, s6; b.w #{to_va(elf, hook + 4)}', 48)
-    # name order and space
-    fmt = elf.find(b'\0%s %s\0') + 1
-    assert fmt > 0
+    # name order and space (special case in the caller of the general builder)
+    fva = to_va(elf, elf.find(b'\0%s %s\0') + 1)
+    assert fva > 1
     for n, (pat, loads) in enumerate(NAME_SEQS):
         pat = pat.replace(' ', '')
         at = find_one(elf, pat, f'name-{n}')
@@ -269,19 +318,21 @@ def code_patches(elf: bytearray):
         blx = next(md.disasm(bytes(elf[at + 14 - 2 * n:at + 18 - 2 * n]), to_va(elf, at + 14 - 2 * n)))
         assert blx.mnemonic == 'blx', blx
         sprintf = int(blx.op_str.lstrip('#'), 16) - 0x50          # the import stub before strcpy's
-        fva = to_va(elf, fmt)
-        put(at + 8, f'{loads}; movw r1, #{fva & 0xffff}; movt r1, #{fva >> 16}; adds r0, r6, #0; '
-                    f'blx #{sprintf}', size - 8)      # the 'b' back to the loop after the pattern stays
-    tcave = ticker_patch(elf, ks, md)
-    # the general officer name builder (1.00 0x810e409a; the sequences above are a special case of its caller):
-    # strcpy(dst, family) ... strcpy(dst + strlen(family), given) -> jump to a cave: sprintf(dst, fmt, given, family)
+        lo = len(asm(loads, at + 8))
+        put(at + 8, f'{loads}; {pcrel("r1", fva, at + 8 + lo)}; adds r0, r6, #0; blx #{sprintf}',
+            size - 8)                                             # the 'b' back to the loop after the pattern stays
+    tcave = ticker_patch(elf, ks, md, put)
+    # the general officer name builder (1.00 0x810e409a): strcpy(dst, family) ... strcpy(dst + strlen(family),
+    # given) -> jump to a cave: sprintf(dst, "%s %s", given, family), with its own format string
     at = find_one(elf, NAME_JOIN, 'name-join')
     br = next(md.disasm(bytes(elf[at + 14:at + 16]), to_va(elf, at + 14)))
     assert br.mnemonic == 'b', br
     done = int(br.op_str.lstrip('#'), 16)
     cave = tcave + NAME_CAVE
-    put(cave, f'add r2, sp, #0x20; mov r3, sp; movw r1, #{fva & 0xffff}; movt r1, #{fva >> 16}; mov r0, r6; '
-              f'blx #{sprintf}; b.w #{done}', 28)
+    fmt_va = to_va(elf, cave) + 28
+    put(cave, f'add r2, sp, #0x20; mov r3, sp; adr.w r1, #{fmt_va}; mov r0, r6; blx #{sprintf}; b.w #{done}',
+        36, data=b'%s %s\0\0\0')
+    assert elf[cave + 28:cave + 34] == b'%s %s\0'
     put(at, f'b.w #{to_va(elf, cave)}', 14)
 
 

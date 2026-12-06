@@ -31,7 +31,7 @@ public class W {
   }
   public static void Press(byte vk, bool ext) {
     byte sc = (byte)MapVirtualKey(vk, 0); uint e = ext ? 1u : 0u;
-    keybd_event(vk, sc, e, UIntPtr.Zero); Thread.Sleep(120); keybd_event(vk, sc, e | 2u, UIntPtr.Zero); Thread.Sleep(250);
+    keybd_event(vk, sc, e, UIntPtr.Zero); Thread.Sleep(180); keybd_event(vk, sc, e | 2u, UIntPtr.Zero); Thread.Sleep(250);
   }
 }
 "@
@@ -54,7 +54,9 @@ foreach ($step in ($Steps -split '\s+' | Where-Object { $_ })) {
   } elseif ($step -match '^k:(\w+?)(x(\d+))?$') {
     $key = $Matches[1]; $times = if ($Matches[3]) { [int]$Matches[3] } else { 1 }
     $code = if ($vk.ContainsKey($key)) { $vk[$key] } else { [byte][char]$key.ToUpper() }
-    [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep -Milliseconds 150
+    # Windows only lets a background process take the foreground right after a key event: tap Alt first
+    [W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep -Milliseconds 250
     for ($i = 0; $i -lt $times; $i++) { [W]::Press([byte]$code, $vk.ContainsKey($key) -and $key -ne 'Enter') }
   } else { "unknown step $step" }
 }
