@@ -120,7 +120,10 @@ NAME_SEQS = [  # pattern with ?? wildcards, replacement (one table base in r5, f
 TICKER_HOOK = '0028e2d16420bdf8021001fb00f0bdf8001042f2107201fb0206'   # the 'bl date' is the 4 bytes before
 TICKER_READ = '44315ff4867200fb0217'      # adds r1,#0x44; movs.w r2,#0x10c; mla (movw/movt r1, G before it)
 TICKER_CAVE = '2de9f04fadf2544dddf8784488460890'                       # dead function (1.00 0x813d19f4)
-TICKER_CAVE_SIZE = 0x4f0
+TICKER_CAVE_SIZE = 0x3c0                  # of 0x4f0 free bytes; NAME_CAVE uses the rest
+NAME_CAVE = 0x3c0
+# general name builder: add r0,sp,#0; blx strlen; adds r0,r6,r0; add r1,sp,#0x20; blx strcpy; b done
+NAME_JOIN = '00a8????????301808a9????????'
 TICKER_ASM = '''
     push {{r0-r7, lr}}
     movw r4, #{e0lo}
@@ -212,6 +215,7 @@ def ticker_patch(elf: bytearray, ks, md):
     assert len(blob) <= TICKER_CAVE_SIZE, len(blob)
     elf[cave:cave + len(blob)] = blob
     elf[hook:hook + 4] = bytes(ks.asm(f'bl #{cva}', to_va(elf, hook))[0])
+    return cave
 
 
 def segments(elf):
@@ -268,7 +272,17 @@ def code_patches(elf: bytearray):
         fva = to_va(elf, fmt)
         put(at + 8, f'{loads}; movw r1, #{fva & 0xffff}; movt r1, #{fva >> 16}; adds r0, r6, #0; '
                     f'blx #{sprintf}', size - 8)      # the 'b' back to the loop after the pattern stays
-    ticker_patch(elf, ks, md)
+    tcave = ticker_patch(elf, ks, md)
+    # the general officer name builder (1.00 0x810e409a; the sequences above are a special case of its caller):
+    # strcpy(dst, family) ... strcpy(dst + strlen(family), given) -> jump to a cave: sprintf(dst, fmt, given, family)
+    at = find_one(elf, NAME_JOIN, 'name-join')
+    br = next(md.disasm(bytes(elf[at + 14:at + 16]), to_va(elf, at + 14)))
+    assert br.mnemonic == 'b', br
+    done = int(br.op_str.lstrip('#'), 16)
+    cave = tcave + NAME_CAVE
+    put(cave, f'add r2, sp, #0x20; mov r3, sp; movw r1, #{fva & 0xffff}; movt r1, #{fva >> 16}; mov r0, r6; '
+              f'blx #{sprintf}; b.w #{done}', 28)
+    put(at, f'b.w #{to_va(elf, cave)}', 14)
 
 
 def apply(elf: bytearray, patches=PATCHES):
