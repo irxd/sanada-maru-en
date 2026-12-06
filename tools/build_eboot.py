@@ -53,8 +53,8 @@ PATCHES = [
 
 # Latin glyph advance and quad width = size * K * w / cell_w; K (0.5 in the game) is a VFP immediate in the measure
 # and draw functions. With 34 px cells K = 1.0 gives size * w / 34 (w from the new width table) at
-# textwrap_vita.SCALE = 1.0; other SCALEs squeeze the letters (K = SCALE).
-SCALE_VMOV = {1.0: 'f7ee000a', 0.9375: 'f6ee0e0a', 0.875: 'f6ee0c0a'}
+# textwrap_vita.SCALE = 1.0; K = SCALE scales the letters (1.125: the Latin art looks small next to kana).
+SCALE_VMOV = {1.125: 'f7ee020a', 1.0: 'f7ee000a', 0.9375: 'f6ee0e0a', 0.875: 'f6ee0c0a'}
 
 
 def apply_font(elf: bytearray, font_json):
@@ -92,9 +92,10 @@ def scale_patches(scale):
 # Latin glyph height. The half-width quad is size * w/34 wide but one em tall, and the English art (cap height 21
 # of a 34 px cell) looks much smaller than kana and kanji at the same size. The draw function's quad
 # (1.00: y1 = s3 + s19 at 0x81318588, s3 = y0, s19 = em) is sent to a cave that makes it VSCALE em tall, centred
-# on the old one, so letters get taller without getting wider (line widths and wrapping do not change). The cave
-# is the ASCII -> full-width conversion block (48 bytes), dead since the 'draw' patch nops its only branch.
-VSCALE = 1.125
+# on the old one. With VSCALE = SCALE the letters grow in proportion (the width is K = SCALE, and textwrap_vita
+# measures with SCALE, so wrapping follows). The cave is the ASCII -> full-width conversion block (48 bytes), dead
+# since the 'draw' patch nops its only branch.
+VSCALE = SCALE
 HOOK = 'b8ee400a 71eea93a b8ee422a'        # vcvt.f32.u32 s0,s0; vadd.f32 s7,s3,s19; vcvt.f32.u32 s4,s4
 CAVE = '48f2800ec0f2e30eb9f1200f0ed04bf62050c0f2ef0009eb000eb9f1600f05d24bf66040c0f2ef0009eb000e7246'
 
@@ -107,6 +108,110 @@ NAME_SEQS = [  # pattern with ?? wildcards, replacement (one table base in r5, f
     ('????????????????4159 301c????????301c????????e188301855f82110????????',
      'ldr r3, [r0, r5]; ldrh r1, [r4, #6]; ldr.w r2, [r5, r1, lsl #2]'),
 ]
+
+
+# Title-screen news ticker: downloaded at boot through PSN TSS (sceNpTssGetDataAsync, slot 0) into a global table
+# G+0x38: 64 entries of 0x10c bytes (u32 start date, u32 end date, u32, char text[0x100], UTF-8), read only by the
+# ticker (text at G + 0x44 + i * 0x10c). Right after the download the title state calls a get-date function
+# (r0 = sp) before checking the entries' dates; that 'bl' goes to a cave that first rewrites every non-empty text
+# with English from text/ticker.json (a keyword found in the text, matched by FNV-1a hash -> its line; anything
+# else -> the default line; all-ASCII texts (empty or already English) are skipped, so running twice changes nothing), then
+# tail-calls the date function. The cave is an unreferenced function.
+TICKER_HOOK = '0028e2d16420bdf8021001fb00f0bdf8001042f2107201fb0206'   # the 'bl date' is the 4 bytes before
+TICKER_READ = '44315ff4867200fb0217'      # adds r1,#0x44; movs.w r2,#0x10c; mla (movw/movt r1, G before it)
+TICKER_CAVE = '2de9f04fadf2544dddf8784488460890'                       # dead function (1.00 0x813d19f4)
+TICKER_CAVE_SIZE = 0x4f0
+TICKER_ASM = '''
+    push {{r0-r7, lr}}
+    movw r4, #{e0lo}
+    movt r4, #{e0hi}
+    movs r5, #64
+entry:
+    add.w r6, r4, #0xc
+    mov r1, r6
+ascii:
+    ldrb r0, [r1], #1
+    cbz r0, next
+    cmp r0, #0x80
+    blo ascii
+    movw r7, #{tlo}
+    movt r7, #{thi}
+key:
+    ldr r0, [r7]
+    cbz r0, found
+    mov r1, r6
+scan:
+    ldrb r2, [r1]
+    cbz r2, nextkey
+    movw r2, #0x9dc5
+    movt r2, #0x811c
+    movw r3, #0x0193
+    movt r3, #0x0100
+    mov.w r12, #0
+hash:
+    ldrb.w lr, [r1, r12]
+    eor.w r2, r2, lr
+    mul r2, r2, r3
+    add.w r12, r12, #1
+    cmp r12, r0
+    blt hash
+    ldr r3, [r7, #4]
+    cmp r2, r3
+    beq found
+    adds r1, #1
+    b scan
+nextkey:
+    adds r7, #12
+    b key
+found:
+    ldr r1, [r7, #8]
+    mov r0, r6
+copy:
+    ldrb r2, [r1], #1
+    strb r2, [r0], #1
+    cmp r2, #0
+    bne copy
+next:
+    add.w r4, r4, #0x10c
+    subs r5, #1
+    bne entry
+    pop {{r0-r7, lr}}
+    b.w #{date}
+'''
+
+
+def ticker_patch(elf: bytearray, ks, md):
+    info = json.loads((ROOT / 'text/ticker.json').read_text(encoding='utf-8'))
+    hook = find_one(elf, TICKER_HOOK, 'ticker-hook') - 4
+    bl = next(md.disasm(bytes(elf[hook:hook + 4]), to_va(elf, hook)))
+    assert bl.mnemonic == 'bl', bl
+    date = int(bl.op_str.lstrip('#'), 16)
+    rd = find_one(elf, TICKER_READ, 'ticker-read') - 8
+    mov = list(md.disasm(bytes(elf[rd:rd + 8]), to_va(elf, rd)))
+    assert [i.mnemonic for i in mov] == ['movw', 'movt'], mov
+    g = int(mov[0].op_str.split('#')[1], 16) | int(mov[1].op_str.split('#')[1], 16) << 16
+    e0 = g + 0x38
+    cave = find_one(elf, TICKER_CAVE, 'ticker-cave')
+    cva = to_va(elf, cave)
+
+    def code(table):
+        src = TICKER_ASM.format(e0lo=e0 & 0xffff, e0hi=e0 >> 16, tlo=table & 0xffff, thi=table >> 16, date=date)
+        return bytes(ks.asm(src, cva)[0])
+    n = len(code(cva))
+    table_va = cva + (n + 3) // 4 * 4
+    msgs = info['messages'] + [{'fnv': '0', 'len': 0, 'en': info['default']}]
+    str_va = table_va + 12 * len(msgs)
+    table, strs = b'', b''
+    for m in msgs:
+        en = m['en'].encode('utf-8') + b'\0'
+        assert len(en) <= 0x100, m['en']
+        table += struct.pack('<III', m['len'], int(m['fnv'], 16), str_va + len(strs))
+        strs += en
+    blob = code(table_va)
+    blob = blob + b'\0' * (table_va - cva - len(blob)) + table + strs
+    assert len(blob) <= TICKER_CAVE_SIZE, len(blob)
+    elf[cave:cave + len(blob)] = blob
+    elf[hook:hook + 4] = bytes(ks.asm(f'bl #{cva}', to_va(elf, hook))[0])
 
 
 def segments(elf):
@@ -146,6 +251,7 @@ def code_patches(elf: bytearray):
     hook = find_one(elf, HOOK.replace(' ', ''), 'height-hook') + 4
     cave = find_one(elf, CAVE, 'height-cave')
     g = VSCALE - 1
+    assert g > 0, 'the height cave only grows letters'
     put(hook, f'b.w #{to_va(elf, cave)}', 4)
     put(cave, f'vmov.f32 s7, #{g}; vmul.f32 s6, s7, s19; vmov.f32 s7, #0.5; vmls.f32 s3, s6, s7; '
               f'vadd.f32 s7, s3, s19; vadd.f32 s7, s7, s6; b.w #{to_va(elf, hook + 4)}', 48)
@@ -162,6 +268,7 @@ def code_patches(elf: bytearray):
         fva = to_va(elf, fmt)
         put(at + 8, f'{loads}; movw r1, #{fva & 0xffff}; movt r1, #{fva >> 16}; adds r0, r6, #0; '
                     f'blx #{sprintf}', size - 8)      # the 'b' back to the loop after the pattern stays
+    ticker_patch(elf, ks, md)
 
 
 def apply(elf: bytearray, patches=PATCHES):

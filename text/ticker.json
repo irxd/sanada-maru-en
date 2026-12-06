@@ -1,0 +1,21 @@
+{
+ "_doc": "Title-screen news ticker (downloaded through PSN TSS; tools/build_eboot.py ticker patch). A message containing the keyword (FNV-1a 32 of its UTF-8, len bytes) is replaced by en; any other message by default.",
+ "messages": [
+  {
+   "fnv": "72f8c748",
+   "len": 9,
+   "en": "NHK drama \"Sanada Maru\" special costume: Yukimura Sanada's red armor, now available!"
+  },
+  {
+   "fnv": "dfcd6a19",
+   "len": 6,
+   "en": "Sanada-colored costume for Chacha now available!"
+  },
+  {
+   "fnv": "88160a0f",
+   "len": 12,
+   "en": "Special costume for Kunoichi, plus Sanada-colored costumes for Kunoichi, Ina and Kai, now available!"
+  }
+ ],
+ "default": "New downloadable content is now available!"
+}
