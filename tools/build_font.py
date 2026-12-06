@@ -45,6 +45,9 @@ def code_list(elf):
     codes = list(struct.unpack(f'<{n}I', e.read(e.u32(DESC_VA + 0x18), 4 * n)))
     if codes[27] == 0x2c:     # duplicate ',' where ';' belongs (the list is binary-searched, so it must be sorted)
         codes[27] = 0x3b
+    if codes[95] == 0x20:     # a second space after '~': the search (hi = n) then misses '|' '}' '~' (drawn as '?')
+        codes[95] = 0xa0
+    assert codes == sorted(codes)
     return codes
 
 
