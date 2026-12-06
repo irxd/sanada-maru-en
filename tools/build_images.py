@@ -68,7 +68,10 @@ def ps4_image(dp: bytes, size=None, left=0, right=None) -> Image.Image:
     t = g['textures'][0]
     im = decode(dp, t, ps4=True)
     im = im.resize((max(4, im.width // 2), max(4, im.height // 2)), Image.LANCZOS)
-    if size is None or im.size == size:
+    if size is None:
+        return im
+    box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+    if im.size == size and (not box or box[2] <= (right or size[0])):
         return im
     return fit(im, size, left, right)
 
