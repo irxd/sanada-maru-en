@@ -1,5 +1,5 @@
 {
- "version": "0.2.0",
+ "version": "0.3.0",
  "titleId": "PCSG00954",
  "files": [
   {
@@ -14,8 +14,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/LINKDATA_1ST.BIN",
-    "size": 947474432,
-    "sha1": "d12396ddf156e2f52117a3058a143c63db186790"
+    "size": 947472384,
+    "sha1": "07752f6944352293e51310672b28bf03a6f26b55"
    }
   },
   {
@@ -31,7 +31,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Basecamp/SCPACK/BC03_02.bin",
     "size": 10256,
-    "sha1": "8414c06f590c6d2c19f4f071609f43e77dda5117"
+    "sha1": "853ade2a101909a9d38c119e4f9e46a989070f7d"
    }
   },
   {
@@ -47,7 +47,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Basecamp/SCPACK/BC03_03.bin",
     "size": 15740,
-    "sha1": "2b77003c65240e5daa49537e7f1443edc5c3d7fd"
+    "sha1": "8a00cb8bcd2088960275de64d9e80c26935e9da3"
    }
   },
   {
@@ -63,7 +63,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Basecamp/SCPACK/SB001.bin",
     "size": 17100,
-    "sha1": "2629c831d799fb034615acb6a4bd75230890cee0"
+    "sha1": "ba04a0c7171bf27994ad3dbe275199efb7304ce9"
    }
   },
   {
@@ -79,7 +79,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Data/DataString_Tips.bin",
     "size": 214090,
-    "sha1": "241aa65b0427a889fc518a9865a566ed301715e7"
+    "sha1": "48666f6e9f2f314fae0041e1b80e325226bfc061"
    }
   },
   {
@@ -94,8 +94,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/DS040.BIN",
-    "size": 15156,
-    "sha1": "f668f793a350fdcd1a01b0e5e9e87b513c4cef7b"
+    "size": 15048,
+    "sha1": "eb9d26995d8edfb2fbc65cc209e102f97181ba1b"
    }
   },
   {
@@ -111,7 +111,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC001_02.BIN",
     "size": 30844,
-    "sha1": "d6ae27f6efd5a8239ae356078fd6f477b6060cc5"
+    "sha1": "3935a7ebd02a1d65a801313bf829e6f262784b4d"
    }
   },
   {
@@ -127,7 +127,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC003_01.BIN",
     "size": 43740,
-    "sha1": "6e650b211b1e9a665ec996035f766bc7c26c2149"
+    "sha1": "6f3f0a45561fc355d7991eed0291517ba0e2aca5"
    }
   },
   {
@@ -142,8 +142,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC003_04.BIN",
-    "size": 30660,
-    "sha1": "eb9c16783912bbd098494d06e2fbe799221e1779"
+    "size": 30644,
+    "sha1": "e46e8e9e5503ae2ce135f96250e99a576a634816"
    }
   },
   {
@@ -159,7 +159,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC005_01.BIN",
     "size": 30592,
-    "sha1": "1ddabfb32477d7595c5d20a15351ac99c187d37f"
+    "sha1": "cb98d27d38e4f13b246620eae04f5bc6742375d2"
    }
   },
   {
@@ -174,8 +174,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC006_02.BIN",
-    "size": 36052,
-    "sha1": "bb6e88afa40c7f091fbfb0f9ddf3e6b50e515284"
+    "size": 35992,
+    "sha1": "ad4df2c35c8acb5973a9ab70d7e5986043c750c6"
    }
   },
   {
@@ -190,8 +190,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC006_04.BIN",
-    "size": 33064,
-    "sha1": "d10aa4e3c2f7732f577d9044cbd76a897960fe1b"
+    "size": 33008,
+    "sha1": "b4b32c3cc8ddd324f41acff9e623b70e290c93ad"
    }
   },
   {
@@ -206,8 +206,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC007_01.BIN",
-    "size": 37224,
-    "sha1": "23d87199e94f0e71744533681784a213a573830b"
+    "size": 37196,
+    "sha1": "2c9a879872ff0fd2bb144755b22e7b0c9e316fa4"
    }
   },
   {
@@ -223,7 +223,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_00.BIN",
     "size": 48564,
-    "sha1": "14dc3b87140a4fe7dec6230ba0c4a9791ca7d602"
+    "sha1": "8fb528ed5435a81f39d135f84983c768d851ee23"
    }
   },
   {
@@ -238,8 +238,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_03.BIN",
-    "size": 66672,
-    "sha1": "cb65e12d7dc826ac35fdfd01bda33a6310bb0fb2"
+    "size": 66636,
+    "sha1": "7ad87b105d661913502aec9d0be310bbcdd20dc1"
    }
   },
   {
@@ -255,7 +255,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_04.BIN",
     "size": 23400,
-    "sha1": "8be1b07a91c56eec4f0c1ec235b54638d98c5939"
+    "sha1": "ca5e11494a754e5cb4841247a8a257b345893b8b"
    }
   },
   {
@@ -270,8 +270,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC009_05.BIN",
-    "size": 37544,
-    "sha1": "04cf67f6548f6a7f89b74b07dc3ece924545e80a"
+    "size": 37520,
+    "sha1": "a89c22db046f8a56528e02fa4c304d42e29146ed"
    }
   },
   {
@@ -287,7 +287,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_01.BIN",
     "size": 61364,
-    "sha1": "5c7c3ae4e780d775f175cfd965ae032ec0fbc616"
+    "sha1": "23288b5f26ab532964d09a7c4fbb182d1b1dfd6e"
    }
   },
   {
@@ -302,8 +302,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_02.BIN",
-    "size": 46052,
-    "sha1": "e213bbb55303f501b30a501b1b7adc60424c1025"
+    "size": 46032,
+    "sha1": "78cc43377a02fe0bf7212ab106b8572d5007e797"
    }
   },
   {
@@ -318,8 +318,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC011_04.BIN",
-    "size": 68192,
-    "sha1": "6402f0ff3c1082bd2ab767a9672afb11573e9ab7"
+    "size": 68112,
+    "sha1": "0bb5d4c61ae8b4576102c5148aca54583df3669c"
    }
   },
   {
@@ -335,7 +335,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_00.BIN",
     "size": 29196,
-    "sha1": "e94dcd70f5e4b26348d310c90bcc4f7ba60ac1ea"
+    "sha1": "7b121de0bd0dafc370e597a7aa9a072a57c376b0"
    }
   },
   {
@@ -351,7 +351,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_01.BIN",
     "size": 22560,
-    "sha1": "8ec61a83475e33974fc5a8d471e64a3ecc48e932"
+    "sha1": "5302be0f2ab50192336b62fd63edfb7b5dd4b98d"
    }
   },
   {
@@ -367,7 +367,7 @@
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC013_02.BIN",
     "size": 41800,
-    "sha1": "0cd5993c03f8a107b01e6ff3da6bdadb375b827a"
+    "sha1": "63af419730789958167e5c97e60c18ee89b42884"
    }
   },
   {
@@ -382,8 +382,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_00.BIN",
-    "size": 32560,
-    "sha1": "785b616d520f36e8b47be22368fb286b075a184e"
+    "size": 32524,
+    "sha1": "212f2144b4b4493a159417a7d3328cc5ee5b4233"
    }
   },
   {
@@ -398,8 +398,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_01.BIN",
-    "size": 37324,
-    "sha1": "95e23f72d70d2e2d85f52204bb9e047cfb525eb8"
+    "size": 37288,
+    "sha1": "0954e03bf6d50aeefdf8e998ff32d1022955906a"
    }
   },
   {
@@ -414,8 +414,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/_ForPatch/Scenario/JP/SC015_02.BIN",
-    "size": 38724,
-    "sha1": "da9a53480471b4fdd7e1b37a86f1b632cba96f66"
+    "size": 38624,
+    "sha1": "3db9a4a4d9ff378477c866da674bc85b93de8f26"
    }
   },
   {
@@ -431,7 +431,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/LOGO_CAUTION.mp4",
     "size": 510473,
-    "sha1": "1f8a0e4790ffca3bed62f7cd31fbd3aae94253c4"
+    "sha1": "0b786a2f692e629e2988540bb12defdb631ac92a"
    }
   },
   {
@@ -447,7 +447,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/LOGO_KT.mp4",
     "size": 314967,
-    "sha1": "f6bbf4992c7fa3a5b63d8fd2b03573e7a9766f73"
+    "sha1": "c0868b01860ec38c75aad7b37c99a6fe51e14bc8"
    }
   },
   {
@@ -463,7 +463,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/ENDING.mp4",
     "size": 50898768,
-    "sha1": "74f893f93dafc0b1d5e1527b499a07728d66a89c"
+    "sha1": "6ad7c39254e1a0a6c96523d9b3019f9edf87f400"
    }
   },
   {
@@ -479,7 +479,7 @@
    "target": {
     "path": "rePatch/PCSG00954/eboot.bin",
     "size": 7445704,
-    "sha1": "236d3e4d284a39b91f680045c6d3bf19a63776ea"
+    "sha1": "4790e6080f552ae812eb32869d90c64fad6d6030"
    }
   },
   {
@@ -495,7 +495,7 @@
    "target": {
     "path": "rePatch/PCSG00954/eboot.bin",
     "size": 7457560,
-    "sha1": "e47ea35de078f1a03616414f71fc16150ad9c6fd"
+    "sha1": "d4cb682be313ad2d488a6a7e1c6488e6f2dd454b"
    }
   }
  ]

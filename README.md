@@ -8,7 +8,7 @@ The game came out in English only on PS4 and PC, as *SAMURAI WARRIORS: Spirit of
 officer bios, help, the manual, and the images and movies with text. A few lines the official release left in
 Japanese are translated with the official names and terms.
 
-> **Status: test build (v0.2.0; game versions 1.00 and 1.05).** Checked in Vita3K; hardware testing in progress.
+> **Status: test build (v0.3.0; game versions 1.00 and 1.05).** Checked in Vita3K; hardware testing in progress.
 
 ## What's translated
 
