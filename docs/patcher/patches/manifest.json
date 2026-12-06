@@ -1,5 +1,5 @@
 {
- "version": "0.3.3",
+ "version": "0.3.4",
  "titleId": "PCSG00954",
  "files": [
   {
@@ -14,8 +14,8 @@
    },
    "target": {
     "path": "rePatch/PCSG00954/Data/LINKDATA_1ST.BIN",
-    "size": 947453952,
-    "sha1": "7d55bbaf0ff7bcf6f323a31a7f34100b5495b870"
+    "size": 947456000,
+    "sha1": "da05d5c9d49a3bf25e0668780330b63e08691dcf"
    }
   },
   {
@@ -431,7 +431,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/LOGO_CAUTION.mp4",
     "size": 510473,
-    "sha1": "8d14dceeb4ea6af54e088a5bcb04bad51e4cdf16"
+    "sha1": "65e775e2cc9ec25c895574b2639652c8a055f5cb"
    }
   },
   {
@@ -447,7 +447,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/LOGO_KT.mp4",
     "size": 314967,
-    "sha1": "5622a85a57dfb5fd8f5f319a007fbbce1f0fb62f"
+    "sha1": "351561592032d8c90f2809ce18c332b8750f47b5"
    }
   },
   {
@@ -463,7 +463,7 @@
    "target": {
     "path": "rePatch/PCSG00954/MOVIE/ENDING.mp4",
     "size": 50898768,
-    "sha1": "ff7b784aa374e4e6f28f3865857cd71d4f9140e3"
+    "sha1": "b9f74d3734005fe46063e162de5b3191012685e6"
    }
   },
   {

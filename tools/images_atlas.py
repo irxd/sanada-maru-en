@@ -106,6 +106,11 @@ SPRITES = {
         ((4, 370, 44, 407), (888, 380, 926, 414), 'c'),       # 失敗 badge -> Failed
         ((52, 368, 91, 408), (936, 376, 976, 416), 'c'),      # 未 badge -> Locked
     ],
+    # battle map list headers (1ST 18)
+    (18, 0): [
+        ((5, 391, 175, 415), (5, 427, 175, 451), 'c'),       # 主戦場 -> Main Battlefield
+        ((5, 417, 175, 440), (185, 428, 355, 453), 'c'),     # 副戦場 -> Secondary Battlefield
+    ],
     # Sanada Clan Chronicles header (1ST 23)
     (23, 0): [
         ((763, 4, 912, 52), (763, 10, 922, 52), '~l'),

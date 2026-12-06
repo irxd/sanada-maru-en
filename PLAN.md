@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.3 test build** (2026-12-06): 3-row dialogue boxes, keyword underline, v0.3.2 hardware fixes.
+Status: **v0.3.4 test build** (2026-12-06): 3-row dialogue boxes, keyword underline, v0.3.2 hardware fixes.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -41,7 +41,8 @@ v0.3.2 hardware report (names, ticker and popup size confirmed fixed) and what c
   feats/stratagems over ~22.5 em shortened (36). Feats text size comes from layout data (not changed)
 - Sprites: 討 (KO counter) -> KOs; 終了 'Finished!' halves offset 30 px (staggered stamp); Character Development
   header squeezed to 290 px (that screen clips it)
-- Not found yet: the 主戦場 label on the battle map (not text in 1ST/eboot; an image in a package not searched)
+- 主戦場 / 副戦場 battle map list headers: atlas 1ST 18 -> Main / Secondary Battlefield (v0.3.4). Atlas 19 labels
+  (無双武将, 武将列伝, ...) are Japanese on the PS4 too
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
   v0.3.0 test: still cut; PS4 art already at the Vita size skipped the fit. 12 labels now squeezed
