@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.0 test build** (2026-12-06): Latin text 1.125x in both directions, English news ticker.
+Status: **v0.3.1 test build** (2026-12-06): v0.3.0 hardware fixes (names, guide blank, labels).
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -12,9 +12,14 @@ v0.1.0 hardware report and what changed:
 - Cutscene dialogue Japanese: subtitle files 1ST 2469-2496 ported from the PS4 with the Vita timings
 - Popup / dialogue overflow: every string of a text-box group is wrapped (also the one-line ones); tips 22-24 em
 - Names without a space (SanadaMasayuki): composer patched to sprintf("%s %s", given, family) -> Masayuki Sanada
+  v0.3.0 test: still no space. The general builder (1.00 0x810e409a, strlen join at 0x810e411a) was the main
+  path; it now jumps to a cave doing the same sprintf. These two are the only strlen+strcpy joins in the eboot
 - Button guide words run together: the guide bar drops spaces; guide strings use '|', drawn as a blank
+  v0.3.0 test: '|' drew as '?'. The glyph search (hi = n) failed for | } ~ because of a second space after '~'
+  in the code list; that entry is now 0xA0
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
+  v0.3.0 test: still cut; PS4 art already at the Vita size skipped the fit. 12 labels now squeezed
 - Shop: Proficiency -> Prof., Purchase price -> Price (slots clip at ~3.2 em). Green bar spot: not identified,
   maybe a long skill name (126 /5/*), needs a screenshot
 - Japanese ticker on the title screen: downloaded through PSN TSS (sceNpTssGetDataAsync slot 0) into a global
