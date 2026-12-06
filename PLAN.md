@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.1 test build** (2026-12-06): v0.3.0 hardware fixes (names, guide blank, labels).
+Status: **v0.3.2 test build** (2026-12-06): position-independent caves (names, ticker), larger popup text.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -21,6 +21,10 @@ v0.1.0 hardware report and what changed:
 - Button guide words run together: the guide bar drops spaces; guide strings use '|', drawn as a blank
   v0.3.0 test: '|' drew as '?'. The glyph search (hi = n) failed for | } ~ because of a second space after '~'
   in the code list; that entry is now 0xA0
+- Popup text (autosave notice, Yes/No and save/load prompts) smaller than dialogue: v0.3.1 test. The system message
+  window constructors (1.00 0x81340950-0x81342100) store size 30 (UI units, 1920x1080 space) at obj+0x258/+0x25c;
+  v0.3.2 writes 40 (POPUP_PATCHES, 7 immediates; the window sizes itself to the text). Line gap stays 18.0.
+  Bios, help and tips use layout rectangles and are not changed yet
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
   v0.3.0 test: still cut; PS4 art already at the Vita size skipped the fit. 12 labels now squeezed

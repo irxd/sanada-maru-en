@@ -336,6 +336,31 @@ def code_patches(elf: bytearray):
     put(at, f'b.w #{to_va(elf, cave)}', 14)
 
 
+# System message windows (autosave notice, Yes/No and save/load prompts; 1.00 0x81340950-0x81342100): every
+# constructor writes the text size 30 (UI units of 1/2 px: a 15 px em) into the window's size fields. The window
+# measures its text and resizes itself, so a larger size needs no other change: 40 = about the dialogue text size.
+POPUP_SIZE = 40
+POPUP_PATCHES = [  # (name, pattern, offset, new, expected matches)
+    ('popup-1', 'e163083221641e2360635ff0', 6, '%02x23', 2),            # movs r3,#30 (two identical constructors)
+    ('popup-3', 'c3f6196084f844101e22a1635ff08146', 8, '%02x22', 1),    # movs r2,#30
+    ('popup-4', 'c3f6196084f844101e22a1635ff08145', 8, '%02x22', 1),
+    ('popup-5', 'a163c3f61960e1631e2221645ff0ff33', 8, '%02x22', 1),
+    ('popup-6', 'c3f61960c4f83c905ff01e0ac4f84090', 8, '5ff0%02x0a', 1),  # movs.w sl,#30
+    ('popup-7', 'c3f61960c4f838805ff01e0921635ff0', 8, '5ff0%02x09', 1),  # movs.w sb,#30
+]
+
+
+def popup_patches(elf: bytearray, size=POPUP_SIZE):
+    for name, pat, at, new, count in POPUP_PATCHES:
+        pat, new = bytes.fromhex(pat), bytes.fromhex(new % size)
+        hits = [m.start() for m in re.finditer(re.escape(pat), elf)]
+        if len(hits) != count:
+            raise SystemExit(f'patch {name}: pattern found {len(hits)} times (expected {count})')
+        for h in hits:
+            check_relocs(elf, h + at, len(new))
+            elf[h + at:h + at + len(new)] = new
+
+
 def apply(elf: bytearray, patches=PATCHES):
     for name, pat, at, new in patches:
         pat, new = bytes.fromhex(pat.replace(' ', '')), bytes.fromhex(new)
@@ -397,6 +422,7 @@ def main():
         src = a.dump / sub / TID
         elf = apply(bytearray((src / "eboot.bin.elf").read_bytes()), PATCHES + scale_patches(SCALE))
         code_patches(elf)
+        popup_patches(elf)
         apply_font(elf, ROOT / "build/font/widths.json")
         done = apply_text(elf, table)
         print(f'{ver}: {len(done)} of {len(table)} eboot strings translated ({sum(done.values())} places)')
