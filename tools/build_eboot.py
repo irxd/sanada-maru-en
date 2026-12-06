@@ -89,6 +89,81 @@ def scale_patches(scale):
             ('scale-draw', 'beee000a 2d90 f6ee000a 00f5a05b', 6, new)]
 
 
+# Latin glyph height. The half-width quad is size * w/34 wide but one em tall, and the English art (cap height 21
+# of a 34 px cell) looks much smaller than kana and kanji at the same size. The draw function's quad
+# (1.00: y1 = s3 + s19 at 0x81318588, s3 = y0, s19 = em) is sent to a cave that makes it VSCALE em tall, centred
+# on the old one, so letters get taller without getting wider (line widths and wrapping do not change). The cave
+# is the ASCII -> full-width conversion block (48 bytes), dead since the 'draw' patch nops its only branch.
+VSCALE = 1.125
+HOOK = 'b8ee400a 71eea93a b8ee422a'        # vcvt.f32.u32 s0,s0; vadd.f32 s7,s3,s19; vcvt.f32.u32 s4,s4
+CAVE = '48f2800ec0f2e30eb9f1200f0ed04bf62050c0f2ef0009eb000eb9f1600f05d24bf66040c0f2ef0009eb000e7246'
+
+# Officer names are composed family + given with strcpy/strlen/strcpy (1.00: function 0x810e44c4, two copies), so
+# English came out 'SanadaMasayuki'. Both become sprintf(dst, "%s %s", given, family): 'Masayuki Sanada', the
+# order of the official English. The movw/movt of the name table and the blx targets differ between versions.
+NAME_SEQS = [  # pattern with ?? wildcards, replacement (one table base in r5, family / given loads as the original)
+    ('????????????????4019816930 1c????????301c????????e18805eb81018969 3018????????',
+     'adds r0, r0, r5; ldr r3, [r0, #0x18]; ldrh r1, [r4, #6]; add.w r1, r5, r1, lsl #2; ldr r2, [r1, #0x18]'),
+    ('????????????????4159 301c????????301c????????e188301855f82110????????',
+     'ldr r3, [r0, r5]; ldrh r1, [r4, #6]; ldr.w r2, [r5, r1, lsl #2]'),
+]
+
+
+def segments(elf):
+    phoff, = struct.unpack_from('<I', elf, 28)
+    phnum, = struct.unpack_from('<H', elf, 44)
+    return [struct.unpack_from('<5I', elf, phoff + 32 * i)[1:5] for i in range(phnum)]    # off, va, pa, fsz
+
+
+def to_va(elf, off):
+    for o, v, _, fs in segments(elf):
+        if o <= off < o + fs:
+            return v + off - o
+    raise ValueError(hex(off))
+
+
+def find_one(elf, pat, name):
+    """Unique match of a hex pattern ('??' = any byte); returns the file offset."""
+    rx = re.compile(b''.join(b'.' if pat[i:i + 2] == '??' else re.escape(bytes.fromhex(pat[i:i + 2]))
+                             for i in range(0, len(pat), 2)), re.S)
+    hits = [m.start() for m in rx.finditer(elf)]
+    if len(hits) != 1:
+        raise SystemExit(f'patch {name}: pattern found {len(hits)} times (expected once)')
+    return hits[0]
+
+
+def code_patches(elf: bytearray):
+    from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB
+    from keystone import Ks, KS_ARCH_ARM, KS_MODE_THUMB
+    ks, md = Ks(KS_ARCH_ARM, KS_MODE_THUMB), Cs(CS_ARCH_ARM, CS_MODE_THUMB)
+
+    def put(off, asm, size):
+        code = bytes(ks.asm(asm, to_va(elf, off))[0])
+        assert len(code) <= size, (asm, len(code), size)
+        elf[off:off + size] = code + b'\x00\xbf' * ((size - len(code)) // 2)
+
+    # taller Latin
+    hook = find_one(elf, HOOK.replace(' ', ''), 'height-hook') + 4
+    cave = find_one(elf, CAVE, 'height-cave')
+    g = VSCALE - 1
+    put(hook, f'b.w #{to_va(elf, cave)}', 4)
+    put(cave, f'vmov.f32 s7, #{g}; vmul.f32 s6, s7, s19; vmov.f32 s7, #0.5; vmls.f32 s3, s6, s7; '
+              f'vadd.f32 s7, s3, s19; vadd.f32 s7, s7, s6; b.w #{to_va(elf, hook + 4)}', 48)
+    # name order and space
+    fmt = elf.find(b'\0%s %s\0') + 1
+    assert fmt > 0
+    for n, (pat, loads) in enumerate(NAME_SEQS):
+        pat = pat.replace(' ', '')
+        at = find_one(elf, pat, f'name-{n}')
+        size = len(pat) // 2
+        blx = next(md.disasm(bytes(elf[at + 14 - 2 * n:at + 18 - 2 * n]), to_va(elf, at + 14 - 2 * n)))
+        assert blx.mnemonic == 'blx', blx
+        sprintf = int(blx.op_str.lstrip('#'), 16) - 0x50          # the import stub before strcpy's
+        fva = to_va(elf, fmt)
+        put(at + 8, f'{loads}; movw r1, #{fva & 0xffff}; movt r1, #{fva >> 16}; adds r0, r6, #0; '
+                    f'blx #{sprintf}', size - 8)      # the 'b' back to the loop after the pattern stays
+
+
 def apply(elf: bytearray, patches=PATCHES):
     for name, pat, at, new in patches:
         pat, new = bytes.fromhex(pat.replace(' ', '')), bytes.fromhex(new)
@@ -149,6 +224,7 @@ def main():
     for ver, sub in VERSIONS.items():
         src = a.dump / sub / TID
         elf = apply(bytearray((src / "eboot.bin.elf").read_bytes()), PATCHES + scale_patches(SCALE))
+        code_patches(elf)
         apply_font(elf, ROOT / "build/font/widths.json")
         done = apply_text(elf, table)
         print(f'{ver}: {len(done)} of {len(table)} eboot strings translated ({sum(done.values())} places)')
