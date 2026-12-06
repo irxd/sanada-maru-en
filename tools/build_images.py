@@ -61,7 +61,7 @@ def rebuild_g1t(d: bytes, im: Image.Image) -> bytes:
     return bytes(out)
 
 
-def ps4_image(dp: bytes, size=None, left=0) -> Image.Image:
+def ps4_image(dp: bytes, size=None, left=0, right=None) -> Image.Image:
     """PS4 twin at half size. With `size` (the Vita texture's size), fit it into a canvas of that size: centred,
     shrunk only when it is larger."""
     g = parse_g1t(dp)
@@ -70,20 +70,22 @@ def ps4_image(dp: bytes, size=None, left=0) -> Image.Image:
     im = im.resize((max(4, im.width // 2), max(4, im.height // 2)), Image.LANCZOS)
     if size is None or im.size == size:
         return im
-    return fit(im, size, left)
+    return fit(im, size, left, right)
 
 
 SQUEEZE = 0.6     # narrowest horizontal squeeze before the art is shrunk uniformly
+LABEL_MAX = 196   # menu labels: right edge of the art, unless the Japanese label is wider
 
 
-def fit(im: Image.Image, size, left=0):
+def fit(im: Image.Image, size, left=0, right=None):
     """Fit label art into a canvas of the Vita texture's size (the layout draws the texture into a fixed rectangle,
     so the size must not change): crop to the visible pixels, squeeze horizontally down to SQUEEZE, then shrink
-    uniformly if needed; place it at `left` (where the Japanese ink starts), centred vertically."""
+    uniformly if needed; place it at `left` (where the Japanese ink starts), centred vertically. `right` = where the
+    art must end (some menus show only the first ~200 px of a label texture)."""
     box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
     if box:
         im = im.crop(box)
-    room = size[0] - left
+    room = (right or size[0]) - left
     if im.width > room:
         sx = max(SQUEEZE, room / im.width)
         im = im.resize((max(1, round(im.width * sx)), im.height), Image.LANCZOS)
@@ -122,8 +124,13 @@ def main():
         if d[:4] != b'GT1G' or i not in mp:
             continue
         t = parse_g1t(d)["textures"][0]
-        left = ink_left(decode(d, t))
-        changes[i] = rebuild_g1t(d, ps4_image(p.read(mp[i]), None if a.native else (t["w"], t["h"]), left))
+        jp = decode(d, t)
+        left = ink_left(jp)
+        # side menus (castle town, pause menu) clip labels at ~200 px: English may be as wide as the Japanese, or
+        # LABEL_MAX, whichever is more
+        box = jp.getchannel('A').point(lambda x: 255 if x > 8 else 0).getbbox()
+        right = min(t['w'], max(LABEL_MAX, box[2] if box else 0))
+        changes[i] = rebuild_g1t(d, ps4_image(p.read(mp[i]), None if a.native else (t["w"], t["h"]), left, right))
     font = ROOT / 'build/font/font.g1t'          # English font page (tools/build_font.py)
     if font.exists() and not only:
         changes[2] = font.read_bytes()
