@@ -14,6 +14,10 @@ v0.1.0 hardware report and what changed:
 - Names without a space (SanadaMasayuki): composer patched to sprintf("%s %s", given, family) -> Masayuki Sanada
   v0.3.0 test: still no space. The general builder (1.00 0x810e409a, strlen join at 0x810e411a) was the main
   path; it now jumps to a cave doing the same sprintf. These two are the only strlen+strcpy joins in the eboot
+  v0.3.1 test: names became '0' and the ticker stayed Japanese: the eboot is ET_SCE_RELEXEC and is not loaded
+  at 0x81000000 on hardware, so absolute addresses in new code were wrong. All caves are now position
+  independent (pc-relative), the build refuses patches over relocation targets, and an emulator test that
+  loads the eboot at other bases and applies all relocations passes for names and ticker (1.00 and 1.05)
 - Button guide words run together: the guide bar drops spaces; guide strings use '|', drawn as a blank
   v0.3.0 test: '|' drew as '?'. The glyph search (hi = n) failed for | } ~ because of a second space after '~'
   in the code list; that entry is now 0xA0
