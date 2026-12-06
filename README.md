@@ -10,6 +10,10 @@ Japanese are translated with the official names and terms.
 
 > **Status: test build (v0.3.2; game versions 1.00 and 1.05).** Checked in Vita3K; hardware testing in progress.
 
+<p align="center"><img src="docs/screenshots/07-town-dialogue.png" width="420" alt="Town dialogue in English, on a PS Vita"> <img src="docs/screenshots/09-battle.png" width="420" alt="Battle with English objective and messages, on a PS Vita"></p>
+
+More screenshots: [Screenshots](#screenshots).
+
 ## What's translated
 
 - All game text, including the text built into the game program, in a bold English font made for the Vita screen
@@ -101,6 +105,16 @@ Vita3K's installed files are already decrypted: take the step 2 files from `<Vit
 rePatch: back up the originals, then copy the patched files over the installed ones (the patched `eboot.bin` goes
 to `ux0/app/PCSG00954/` for 1.00 or `ux0/patch/PCSG00954/` for 1.05). For the English name, run
 `rename_title.py` on `sce_sys/param.sfo`.
+
+## Screenshots
+
+Taken on a real PS Vita.
+
+<table>
+<tr><td><img src="docs/screenshots/01-title.png" alt="Title screen with the English news ticker"><br><sub>Title screen with the English news ticker</sub></td><td><img src="docs/screenshots/02-cutscene-subtitles.png" alt="Cutscene subtitles"><br><sub>Cutscene subtitles</sub></td><td><img src="docs/screenshots/03-chapter-intro.png" alt="Chapter introduction"><br><sub>Chapter introduction</sub></td></tr>
+<tr><td><img src="docs/screenshots/04-tutorial.png" alt="Tutorial"><br><sub>Tutorial</sub></td><td><img src="docs/screenshots/05-town-name.png" alt="Castle town with officer names"><br><sub>Castle town with officer names</sub></td><td><img src="docs/screenshots/06-gameplay-settings.png" alt="Gameplay settings"><br><sub>Gameplay settings</sub></td></tr>
+<tr><td><img src="docs/screenshots/07-town-dialogue.png" alt="Town dialogue"><br><sub>Town dialogue</sub></td><td><img src="docs/screenshots/08-map-prompt.png" alt="Exploration map and Yes/No prompt"><br><sub>Exploration map and Yes/No prompt</sub></td><td><img src="docs/screenshots/09-battle.png" alt="Battle with objective and defeat message"><br><sub>Battle with objective and defeat message</sub></td></tr>
+</table>
 
 ## Building from source
 
