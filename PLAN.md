@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.7 test build** (2026-12-07): town talk window rows (real fix), letters centred in the font cell.
+Status: **v0.3.8 test build** (2026-12-07): town talk window rows (real fix), letters centred, objective badges.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -59,6 +59,9 @@ v0.3.4 hardware report and what changed in v0.3.5:
   fields this window never reads. Its draw (1.00 0x812bdd54) sets size 36.0 / gap 12.0 on the renderer itself:
   gap -> 2.0 (talk-gap). Origin y 72 from two callers of its setter (0x812bd622) -> 56 (talk-y1, talk-y2); the
   keyword underline uses the same origin, and its rows (link-gap, pitch 38) now match the text rows
+- v0.3.8: 成功 / 失敗 badges still Japanese in the battle HUD and on Objective Results: those screens use the copies
+  in the battle feedback atlas (1ST 7), not the 1ST 17 ones (already English; no other copy in any archive). Results
+  draws the bonus 成功 yellow, likely the same sprite tinted. PS4 art: 成功 -> flag icon, 失敗 -> Failed, 未 -> Locked
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut

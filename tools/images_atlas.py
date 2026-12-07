@@ -126,6 +126,10 @@ SPRITES = {
         ((209, 499, 414, 522), (1208, 493, 1414, 516), 'c'),   # 手柄 banner -> Feat
         ((417, 499, 622, 522), (1784, 501, 1990, 526), 'c'),   # 次の一手 banner -> Stratagems
         ((1310, 597, 1348, 631), (1652, 556, 1692, 584), '~c'),  # 討 (KO counter) -> KOs
+        # objective badges next to the battle HUD objective line (the PS4 draws a flag for 成功)
+        ((874, 552, 910, 591), (1220, 550, 1262, 595), '~c'),    # 成功 badge -> flag icon
+        ((1713, 555, 1751, 590), (1999, 480, 2031, 506), '~c'),  # 失敗 badge -> Failed
+        ((1761, 553, 1798, 591), (1550, 522, 1594, 558), '~c'),  # 未 badge -> Locked
     ],
 }
 
