@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.5 test build** (2026-12-07): town talk window fits 3 rows, narration box moved up, menu text.
+Status: **v0.3.6 test build** (2026-12-07): v0.3.5 fixes (untested) + English letters centred in the font cell.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -52,6 +52,9 @@ v0.3.4 hardware report and what changed in v0.3.5:
   dlg-ytop site, a virtual method at 0x8131514a, showed no effect). Both boxes and the keyword rectangles: pitch 38
 - Pause menu: 'Log' description on 2 rows over the next item: 3 town menu descriptions shortened to one row
 - 'Finished!' halves still ~18 screen px apart: stagger 30 -> 56 texture px (the word is a little smaller)
+- v0.3.6: text between ruled lines (tutorials, Chronicles, loading tips) sat ~2 screen px high: the font page had the
+  tallest ink at row 1 of the 34 px cell, letter bodies ~4 px above the centre where Japanese glyphs sit. All glyphs
+  moved down 4 px (build_font.baseline; nothing clipped)
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut

@@ -58,9 +58,13 @@ def load_font():
 
 
 def baseline(ft):
+    # Tallest ink (brackets, 'l') starts at row 1. With the letters' tops at row 1 the letters sat ~4 px above
+    # the cell centre, where Japanese glyphs are centred: English looked 2 screen px high between ruled lines
+    # (v0.3.5 hardware). Brackets and '|' reach 4 px higher, so this moves everything down 4 px (letter bodies
+    # now centred); the lowest ink ('j', brackets) ends at row 32.
     import string
-    letters = string.ascii_letters + string.digits
-    asc = -min(ft.getbbox(c, anchor='ls')[1] for c in letters)
+    ink = string.ascii_letters + string.digits + '()[]{}|'
+    asc = -min(ft.getbbox(c, anchor='ls')[1] for c in ink)
     return 1 + asc
 
 
