@@ -362,6 +362,9 @@ POPUP_PATCHES = [  # (name, pattern, offset, new, expected matches)
 #     callers pass x 126, y 72 -> y 56 (talk-y1, talk-y2): 16 units higher, rows fit the frame with the font's
 #     centred letters. (v0.3.5 patched the text box fields of this class: no effect on hardware.)
 #   The keyword (link) rectangles are computed with size 36 and their own gap (link-gap): 2.0 keeps pitch 38.
+#   Battle dialogue box (portrait on the right; 1.00 text draw 0x812bb3be, size 30, gap 9.0): text origin x 24 from
+#   its only caller (1.00 0x81095a70) put Latin text on the faded left edge of the box: x 24 -> 40 (8 px; a full
+#   24 em line still ends ~8 px before the portrait) (battle-x).
 #   Keyword rectangles (1.00 0x813199b8) keep their own width rule: Latin letters counted 1 em wide (the underline
 #   was far right of the blue words) -> the same half-width branch and K as the 'measure'/'draw' patches.
 #   Popup layouts (3 functions, 1.00 0x81340bd2 / 0x813414fa / 0x81341a3e) measure with whatever wrap width another
@@ -378,6 +381,7 @@ def layout_patches(scale):
         ('talk-gap', '0af5a351 0990 0020 c4f24010 0860', 8, 'c4f20000', 1),              # movt r0,#0x4000 (2.0)
         ('talk-y1', '281c 7e21 4822', 4, '3822', 1),                                     # movs r2,#72 -> #56
         ('talk-y2', '7e21 8058 4822', 4, '3822', 1),
+        ('battle-x', '381c 1821 0c22', 2, '2821', 1),                                    # movs r1,#24 -> #40
         ('link-gap', '0022 4942 e318 c4f24012 c260', 6, 'c4f20002', 1),                  # movt r2,#0x4000 (2.0)
         ('popup-maxw', '0024c2ed010a95ed980a02945b420394', 0, 'c2ed010a95ed980a6ff000445b421461', 3),
         ('link-half', 'd8f84c00 c0b9 9ded040a', 4, '18e0', 1),                           # cbnz -> b

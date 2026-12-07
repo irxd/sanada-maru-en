@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.8 test build** (2026-12-07): town talk window rows (real fix), letters centred, objective badges.
+Status: **v0.3.9 test build** (2026-12-07): town talk rows, letters centred, objective badges, battle dialogue x.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -62,6 +62,9 @@ v0.3.4 hardware report and what changed in v0.3.5:
 - v0.3.8: 成功 / 失敗 badges still Japanese in the battle HUD and on Objective Results: those screens use the copies
   in the battle feedback atlas (1ST 7), not the 1ST 17 ones (already English; no other copy in any archive). Results
   draws the bonus 成功 yellow, likely the same sprite tinted. PS4 art: 成功 -> flag icon, 失敗 -> Failed, 未 -> Locked
+- v0.3.9: battle dialogue box (portrait on the right) started the text on its faded left edge: origin x 24 -> 40
+  (battle-x). Musou kanji splashes (真 etc., 1ST 3648-3861): the PS4 keeps the same kanji art, left as they are.
+  Officer creation atlas (1ST 9, 新武将作成...): a Samurai Warriors 4 leftover, Japanese on the PS4 too, not reachable
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
