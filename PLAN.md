@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.9 test build** (2026-12-07): town talk rows, letters centred, objective badges, battle dialogue x.
+Status: **v0.3.10 test build** (2026-12-07): glyph budget per string (missing text), start time in English.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -65,6 +65,9 @@ v0.3.4 hardware report and what changed in v0.3.5:
 - v0.3.9: battle dialogue box (portrait on the right) started the text on its faded left edge: origin x 24 -> 40
   (battle-x). Musou kanji splashes (真 etc., 1ST 3648-3861): the PS4 keeps the same kanji art, left as they are.
   Officer creation atlas (1ST 9, 新武将作成...): a Samurai Warriors 4 leftover, Japanese on the PS4 too, not reachable
+- v0.3.10: button guide labels (and the end of a tutorial page) drawn as gaps on busy screens: the renderer holds
+  1024 glyphs per frame and skips the rest. Each text draw call now gives its glyphs back after submitting them
+  (GLYPH_ROLLBACK, build_eboot.py). Start time 午 etc.: a 12-pointer eboot table, repointed to 'Noon', '2 PM', ...
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut

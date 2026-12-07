@@ -125,6 +125,33 @@ TICKER_HOOK = '11f138023c3100251468'      # adds.w r2,r1,#0x38; adds r1,#0x3c; m
 TICKER_CAVE = '2de9f04fadf2544dddf8784488460890'                       # dead function (1.00 0x813d19f4)
 TICKER_AT, TICKER_SIZE = 0x170, 0x280     # relocations in the dead function end at +0x16c
 NAME_CAVE = 0x3f0                         # up to 0x4f0
+
+# Glyph budget. The text renderer (1.00 struct 0x81a0cd94) keeps one pointer per glyph in a 1024-entry array that is
+# only emptied once per frame (1.00 0x8131706c); a glyph past the 1024th is skipped (1.00 0x81317400) while the pen
+# still moves on. English needs ~3x the glyphs of the Japanese, so busy screens (battle map overview + a tutorial
+# popup) lost the last texts of the frame: the button guide bar was drawn with gaps instead of words. Each of the 4
+# text draw functions (1.00 0x81319166, 0x8131924c, 0x81319328, 0x8131941a) lays out its string, submits its glyphs
+# (0x813ad064) and only then counts the string; nothing reads the array afterwards (the per-string records keep only
+# a count). So after the string count update each one now also puts the glyph count back to its value before the
+# string: the 1024 limit applies per string. The site 'str.w r0, [base, #8|#0x408]' becomes a bl to a 16-byte cave
+# (lr is not needed any more there; r1 is reloaded right after) that does the store, the rollback and returns.
+GLYPH_CAVE = 0x420                        # in the ticker cave, after the name join (ends at 0x414); 3 x 16 bytes
+# Battle start time (battle map overview, 'Start Time'): one kanji of the twelve two-hour periods, from a table of 12
+# pointers (1.00 0x8162c840, read only by 0x810e4ba6) to 4-byte strings. The English is the clock time used by the
+# official '... (Noon)' lines. The strings go to the ticker cave after the glyph caves; the pointers are relocated
+# (long SCE relocations, addend = offset from segment 0), so the 12 relocation addends are repointed (and the
+# stored pointers, which the loader rewrites anyway, are kept in step).
+HOURS_CAVE = 0x450                        # up to NAME_CAVE's end, 0x4f0
+HOURS_JA = '子丑寅卯辰巳午未申酉戌亥'
+HOURS_EN = ['Midnight', '2 AM', '4 AM', '6 AM', '8 AM', '10 AM', 'Noon', '2 PM', '4 PM', '6 PM', '8 PM', '10 PM']
+GLYPH_ROLLBACK = [  # (pattern, site offset in it, cave code, matches)
+    # 0x81319166: count at sl + 8 (sl = struct + 0x1400), start index sb; glyph count at sl - 0x3fc
+    ('daf808e0 0ef10100 caf80800 5846', 8, 'str.w r0, [sl, #8]; subw r1, sl, #0x3fc; str.w sb, [r1]; bx lr', 1),
+    # 0x8131924c and 0x8131941a: count at r8 + 8 (r8 = struct + 0x1400), start index r7
+    ('c8f80800 ddf80414', 0, 'str.w r0, [r8, #8]; subw r1, r8, #0x3fc; str r7, [r1]; bx lr', 2),
+    # 0x81319328: count at sb + 0x408 (sb = struct + 0x1000), start index r8; glyph count at sb + 4
+    ('c9f80804 ddf80414', 0, 'str.w r0, [sb, #0x408]; str.w r8, [sb, #4]; bx lr', 1),
+]
 # general name builder: add r0,sp,#0; blx strlen; adds r0,r6,r0; add r1,sp,#0x20; blx strcpy; b done
 NAME_JOIN = '00a8????????301808a9????????'
 TICKER_ASM = """
@@ -268,6 +295,51 @@ def to_va(elf, off):
     raise ValueError(hex(off))
 
 
+def hours_patch(elf, cave):
+    """Repoint the 12 start-time strings to English written at file offset `cave` (see HOURS_EN)."""
+    ja = b''.join(c.encode() + b'\0' for c in HOURS_JA)
+    src = find_one(elf, ja.hex(), 'hours-table')
+    data = b''.join(h.encode() + b'\0' for h in HOURS_EN)
+    assert cave + len(data) <= cave - HOURS_CAVE + 0x4f0
+    check_relocs(elf, cave, len(data))
+    elf[cave:cave + len(data)] = data
+    base = segments(elf)[0][1]                      # segment 0 VA (the addends are offsets from it)
+    old = [to_va(elf, src) + 4 * k - base for k in range(12)]
+    new, pos = [], to_va(elf, cave)
+    for h in HOURS_EN:
+        new.append(pos - base)
+        pos += len(h) + 1
+    phoff, = struct.unpack_from('<I', elf, 28)
+    n, = struct.unpack_from('<H', elf, 44)
+    ph = [struct.unpack_from('<8I', elf, phoff + 32 * i) for i in range(n)]
+    done = 0
+    for p in ph:
+        if p[0] != 0x60000000:
+            continue
+        o, end = p[1], p[1] + p[4]
+        while o < end:
+            w0, = struct.unpack_from('<I', elf, o)
+            if w0 & 0xf:
+                o += 8
+                continue
+            addend, off = struct.unpack_from('<II', elf, o + 4)
+            if (w0 >> 4) & 0xf == 0 and addend in old:
+                k = old.index(addend)
+                struct.pack_into('<I', elf, o + 4, new[k])
+                t = ph[(w0 >> 16) & 0xf][2] + off            # the stored pointer (target VA -> file offset)
+                fo = next(sg[0] + t - sg[1] for sg in segments(elf) if sg[1] <= t < sg[1] + sg[3])
+                assert struct.unpack_from('<I', elf, fo)[0] == base + old[k]
+                struct.pack_into('<I', elf, fo, base + new[k])
+                done += 1
+            o += 12
+    assert done == 12, f'hours: {done} relocations'
+
+
+def find_all(elf, pat):
+    p = bytes.fromhex(pat.replace(' ', ''))
+    return [m.start() for m in re.finditer(re.escape(p), elf)]
+
+
 def find_one(elf, pat, name):
     """Unique match of a hex pattern ('??' = any byte); returns the file offset."""
     rx = re.compile(b''.join(b'.' if pat[i:i + 2] == '??' else re.escape(bytes.fromhex(pat[i:i + 2]))
@@ -334,6 +406,15 @@ def code_patches(elf: bytearray):
         36, data=b'%s %s\0\0\0')
     assert elf[cave + 28:cave + 34] == b'%s %s\0'
     put(at, f'b.w #{to_va(elf, cave)}', 14)
+    hours_patch(elf, tcave + HOURS_CAVE)
+    # glyph budget: each text draw call rolls the glyph count back after submitting its glyphs (GLYPH_ROLLBACK)
+    for n, (pat, at_in, asm_src, count) in enumerate(GLYPH_ROLLBACK):
+        sites = find_all(elf, pat)
+        assert len(sites) == count, (pat, len(sites))
+        gcave = tcave + GLYPH_CAVE + 16 * n
+        put(gcave, asm_src, 16)
+        for s in sites:
+            put(s + at_in, f'bl #{to_va(elf, gcave)}', 4)
 
 
 # System message windows (autosave notice, Yes/No and save/load prompts; 1.00 0x81340950-0x81342100): every
