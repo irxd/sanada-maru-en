@@ -39,12 +39,14 @@ SPRITES = {
     ],
     # HUD / common atlas (1ST 5, texture 2), approximate rects ('~' = tighten to the visible pixels)
     (5, 2): [
-        ((3, 607, 98, 638), (872, 582, 990, 618), '~c'),      # (-)待機 -> (-)Wait
+        ((0, 605, 98, 638), (872, 582, 990, 612), '~c'),      # (-)待機 -> (-)Wait (the plate starts at x 1)
         ((3, 640, 62, 667), (930, 638, 984, 668), '~c'),      # はい (grey) -> Yes
         ((172, 638, 224, 670), (343, 648, 392, 674), '~c'),   # はい (red) -> Yes
         ((452, 640, 518, 667), (796, 647, 838, 672), '~c'),   # いいえ (grey) -> No
         ((887, 640, 962, 672), (417, 653, 458, 680), '~c'),   # いいえ (red) -> No
-        ((492, 600, 590, 634), (497, 593, 608, 624), '~c'),   # 護衛 -> Protect
+        # 護衛 -> Protect: plate rows 609-633. Rows 596-602 belong to a panel frame the game stretches under the hero
+        # panel: v0.3.11/12 cleared them and drew the plate into them (the blue line under the box)
+        ((492, 608, 590, 635), (497, 593, 608, 624), "~c"),
         ((612, 596, 698, 624), (707, 596, 793, 624), '~c'),   # 合戦中 -> In Battle
         ((709, 596, 792, 624), (238, 600, 327, 630), '~c'),   # 探索中 -> Exploring
         ((812, 596, 908, 627), (238, 568, 348, 599), '~c'),   # 任意 -> Free
@@ -127,7 +129,8 @@ SPRITES = {
     ],
     # Sanada Clan Chronicles header (1ST 23)
     (23, 0): [
-        ((763, 4, 912, 52), (763, 10, 922, 52), '~l'),
+        # the kanji reach row 1 (v0.3.12 left their tops: two dots); the PS4 crest starts right after the 's'
+        ((763, 0, 912, 52), (763, 10, 919, 52), '~l'),
     ],
     # battle feedback (1ST 7). The 勝利/敗北/失敗/終了 stamps are pairs of single-kanji sprites on the Vita but
     # whole words on the PS4 (another layout): left as they are for now.
@@ -259,13 +262,76 @@ def fit(im, size, align):
     return im, (x, (h - im.height) // 2)
 
 
+def split_rect(img, rect, margin=40, core=64, reach=3):
+    """Sort the shapes a rectangle touches into the sprite's own (at least half their pixels inside it) and the
+    neighbours' (pieces of other sprites the rectangle cuts into). Shapes are 4-connected solid pixels
+    (alpha > core), so faint glows don't join a sprite to its neighbour; a faint pixel (alpha > 8) inside the
+    rect belongs to a neighbour when a neighbour's solid pixel is within `reach` px, otherwise to the sprite.
+    Returns (bbox of own pixels or None, list of neighbour pixels inside rect)."""
+    x0, y0, x1, y1 = rect
+    wx0, wy0 = max(0, x0 - margin), max(0, y0 - margin)
+    wx1, wy1 = min(img.width, x1 + margin), min(img.height, y1 + margin)
+    a = img.crop((wx0, wy0, wx1, wy1)).getchannel('A').load()
+    w, h = wx1 - wx0, wy1 - wy0
+    lab = [[-1] * w for _ in range(h)]
+    comps = []
+    for y in range(h):
+        for x in range(w):
+            if a[x, y] <= core or lab[y][x] >= 0:
+                continue
+            k = len(comps)
+            pix, st = [], [(x, y)]
+            lab[y][x] = k
+            while st:
+                cx, cy = st.pop()
+                pix.append((cx + wx0, cy + wy0))
+                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and lab[ny][nx] < 0 and a[nx, ny] > core:
+                        lab[ny][nx] = k
+                        st.append((nx, ny))
+            comps.append(pix)
+    inside = lambda p: x0 <= p[0] < x1 and y0 <= p[1] < y1
+    own, foreign, fcore, ocore = [], [], set(), set()
+    for pix in comps:
+        ins = [p for p in pix if inside(p)]
+        if 2 * len(ins) >= len(pix):
+            own.extend(ins)
+            ocore.update(ins)
+        else:
+            foreign.extend(ins)
+            fcore.update(pix)
+    near = lambda x, y, s: any((x + dx, y + dy) in s for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1))
+    for y in range(max(y0, wy0), min(y1, wy1)):
+        for x in range(max(x0, wx0), min(x1, wx1)):
+            if 8 < a[x - wx0, y - wy0] <= core:
+                if near(x, y, fcore):
+                    foreign.append((x, y))
+                elif near(x, y, ocore):        # stray faint pixels (resize noise) don't widen the box
+                    own.append((x, y))
+    if not own:
+        return None, foreign
+    xs, ys = [p[0] for p in own], [p[1] for p in own]
+    return (min(xs), min(ys), max(xs) + 1, max(ys) + 1), foreign
+
+
 def tighten(img, rect, pad=1):
-    """Shrink an approximate rectangle to the visible pixels inside it (plus `pad`)."""
-    box = img.crop(rect).getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+    """Shrink an approximate rectangle to the sprite's own visible pixels inside it (plus `pad`); pieces of
+    neighbouring sprites it cuts into don't count (v0.3.12: 護衛 took in a stretched panel frame's bottom rows)."""
+    box, _ = split_rect(img, rect)
     if not box:
         return rect
-    return (max(rect[0], rect[0] + box[0] - pad), max(rect[1], rect[1] + box[1] - pad),
-            min(rect[2], rect[0] + box[2] + pad), min(rect[3], rect[1] + box[3] + pad))
+    return (max(rect[0], box[0] - pad), max(rect[1], box[1] - pad),
+            min(rect[2], box[2] + pad), min(rect[3], box[3] + pad))
+
+
+def ps4_crop(img, rect):
+    """PS4 art inside rect, without pieces of neighbouring sprites."""
+    _, foreign = split_rect(img, rect)
+    c = img.crop(rect)
+    px = c.load()
+    for x, y in foreign:
+        px[x - rect[0], y - rect[1]] = (0, 0, 0, 0)
+    return c
 
 
 def patch_texture(d: bytes, t, sprites, ps4_img):
@@ -275,20 +341,28 @@ def patch_texture(d: bytes, t, sprites, ps4_img):
     s = data_start(d, t)
     blocks = bytearray(unswizzle_blocks(d[s:s + w * h], w, h, 16))
     im = decode(d, t)
+    orig = im.copy()
+    opx = orig.load()
     touched = set()
     for vr, pr, align in sprites:
-        if align.startswith('~'):          # approximate rectangles: tighten both to the visible pixels
+        if align.startswith('~'):          # approximate rectangles: tighten both to the sprite's own pixels
             align = align[1:]
-            vr, pr = tighten(im, vr), tighten(ps4_img, pr)
+            vr = tighten(orig, vr)
+            if not isinstance(pr, Image.Image):
+                pr = tighten(ps4_img, pr)
         x0, y0, x1, y1 = vr
+        _, foreign = split_rect(orig, vr)  # pieces of neighbouring sprites inside the rect stay as they are
         im.paste(Image.new('RGBA', (x1 - x0, y1 - y0), (0, 0, 0, 0)), (x0, y0))
         if isinstance(pr, Image.Image):    # ready-made art (STAMPS)
             art = pr
             dx = {'l': 0, 'c': (x1 - x0 - art.width) // 2, 'r': x1 - x0 - art.width}[align]
             dy = (y1 - y0 - art.height) // 2
         else:
-            art, (dx, dy) = fit(ps4_img.crop(pr), (x1 - x0, y1 - y0), align)
+            art, (dx, dy) = fit(ps4_crop(ps4_img, pr), (x1 - x0, y1 - y0), align)
         im.alpha_composite(art, (x0 + dx, y0 + dy))
+        ipx = im.load()
+        for x, y in foreign:
+            ipx[x, y] = opx[x, y]
         touched |= {(bx, by) for by in range(y0 // 4, (y1 + 3) // 4) for bx in range(x0 // 4, (x1 + 3) // 4)}
     px = im.load()
     bw = w // 4
