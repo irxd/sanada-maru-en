@@ -352,13 +352,15 @@ POPUP_PATCHES = [  # (name, pattern, offset, new, expected matches)
 
 # Text layout fixes (bytes in place, no new code; each pattern found `count` times in 1.00 and 1.05):
 #   Two dialogue windows; the Japanese uses 2 rows, the English needs 3. Line pitch = size field + gap (units of
-#   1/2 px); both windows get pitch 38 (19 px) and the text 12 units higher, so 3 rows sit inside the frame:
+#   1/2 px); both windows get pitch 38 (19 px) and the text 12-16 units higher, so 3 rows sit inside the frame:
 #   - Narration box (battle preparation map; 1.00 constructor 0x81314058): size 36, gap 12.0 -> 2.0 (dlg-gap). Its
 #     text origin goes through a setter only this class calls (1.00 0x81340b82): it now subtracts 12 from y and
 #     falls through into the next function's 'return 0/1' (r0 is not used by either caller) (dlg-ytop).
-#   - Town / event talk window (portrait and name plate; 1.00 constructor 0x812bd3d0): keeps the text box defaults,
-#     size 30, gap 18.0, origin y 84. Three stores at the end of its constructor repeat earlier ones (zeroes to the
-#     same fields); they become gap 8.0 and origin y 72 (talk-gap).
+#   - Town / event talk window (portrait and name plate; 1.00 class 0x812bd3d0): its text draw (1.00 0x812bdd54)
+#     ignores the text box fields and sets the renderer itself: size 36.0, gap 12.0 -> 2.0 (talk-gap). The text
+#     origin (+0x4a88/+0x4a8c, also used by the keyword underline) comes from a setter (1.00 0x812bd622) whose two
+#     callers pass x 126, y 72 -> y 56 (talk-y1, talk-y2): 16 units higher, rows fit the frame with the font's
+#     centred letters. (v0.3.5 patched the text box fields of this class: no effect on hardware.)
 #   The keyword (link) rectangles are computed with size 36 and their own gap (link-gap): 2.0 keeps pitch 38.
 #   Keyword rectangles (1.00 0x813199b8) keep their own width rule: Latin letters counted 1 em wide (the underline
 #   was far right of the blue words) -> the same half-width branch and K as the 'measure'/'draw' patches.
@@ -373,9 +375,9 @@ def layout_patches(scale):
         ('dlg-gap', 'c4f85802 0021 c4f85c02 c4f24011 c4f86012', 10, 'c4f20001', 1),      # movt r1,#0x4000 (2.0)
         # subs r2,#12; str.w r1,[r0,#0x24c]; str.w r2,[r0,#0x250] (the bx lr is dropped)
         ('dlg-ytop', 'c0f84c12 c0f85022 7047 d0f87012', 0, '0c3a c0f84c12 c0f85022', 1),
-        # movs r3,#72; str.w r3,[r4,#0x250]; movs.w r7,#0x41000000 (8.0); str.w r7,[r4,#0x260]
-        ('talk-gap', 'c5f8a020 e251 c5f8c820 c5f8cc20 c5f8d020 c4f87c12', 4,
-         '4823 c4f85032 5ff08247 c4f86072', 1),
+        ('talk-gap', '0af5a351 0990 0020 c4f24010 0860', 8, 'c4f20000', 1),              # movt r0,#0x4000 (2.0)
+        ('talk-y1', '281c 7e21 4822', 4, '3822', 1),                                     # movs r2,#72 -> #56
+        ('talk-y2', '7e21 8058 4822', 4, '3822', 1),
         ('link-gap', '0022 4942 e318 c4f24012 c260', 6, 'c4f20002', 1),                  # movt r2,#0x4000 (2.0)
         ('popup-maxw', '0024c2ed010a95ed980a02945b420394', 0, 'c2ed010a95ed980a6ff000445b421461', 3),
         ('link-half', 'd8f84c00 c0b9 9ded040a', 4, '18e0', 1),                           # cbnz -> b

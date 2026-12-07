@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.6 test build** (2026-12-07): v0.3.5 fixes (untested) + English letters centred in the font cell.
+Status: **v0.3.7 test build** (2026-12-07): town talk window rows (real fix), letters centred in the font cell.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -55,6 +55,10 @@ v0.3.4 hardware report and what changed in v0.3.5:
 - v0.3.6: text between ruled lines (tutorials, Chronicles, loading tips) sat ~2 screen px high: the font page had the
   tallest ink at row 1 of the 34 px cell, letter bodies ~4 px above the centre where Japanese glyphs sit. All glyphs
   moved down 4 px (build_font.baseline; nothing clipped)
+- v0.3.7: town talk text still 24 px rows at the same place on hardware: the v0.3.5 talk-gap changed text box
+  fields this window never reads. Its draw (1.00 0x812bdd54) sets size 36.0 / gap 12.0 on the renderer itself:
+  gap -> 2.0 (talk-gap). Origin y 72 from two callers of its setter (0x812bd622) -> 56 (talk-y1, talk-y2); the
+  keyword underline uses the same origin, and its rows (link-gap, pitch 38) now match the text rows
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
