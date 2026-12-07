@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.11 test build** (2026-12-07): glyph budget per string, English start times, battle rating labels.
+Status: **v0.3.12 test build** (2026-12-07): Companion tab line, cleaner DXT5 encoding (no coloured specks).
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -69,6 +69,8 @@ v0.3.4 hardware report and what changed in v0.3.5:
   1024 glyphs per frame and skips the rest. Each text draw call now gives its glyphs back after submitting them
   (GLYPH_ROLLBACK, build_eboot.py). Start time 午 etc.: a 12-pointer eboot table, repointed to 'Noon', '2 PM', ...
 - v0.3.11: battle rating scroll labels (1ST 20 texture 0, 9 sprites; the PS4 packs them in another order).
+- v0.3.12: blue line under the hero panel: the Companion tab sprite was moved up 2 rows into rows the game shows
+  there. DXT5 encoder: endpoints from the solid pixels only (faint edge pixels tinted letters red/green/blue).
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut

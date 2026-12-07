@@ -50,7 +50,9 @@ SPRITES = {
         ((812, 596, 908, 627), (238, 568, 348, 599), '~c'),   # 任意 -> Free
         ((872, 568, 968, 597), (607, 596, 707, 624), '~c'),   # 城下町 -> Castle Town
         ((430, 666, 524, 678), (625, 674, 719, 689), 'c'),    # メイン -> Hero (bar rows 668-676)
-        ((675, 672, 765, 684), (720, 676, 814, 691), 'c'),    # パートナー -> Companion (bar rows 674-682)
+        # パートナー -> Companion: bar rows 674-685 exactly. The game shows the rows just above it under the hero
+        # panel (empty in the Japanese art), so the bar must not move up (v0.3.11 had it 2 rows higher: a blue line)
+        ((675, 674, 765, 686), (720, 676, 814, 691), 'c'),
         ((572, 651, 636, 676), (473, 666, 547, 690), '~c'),   # 一手 badge -> STRATAGEM
         # season bars (夏/秋/冬) stay: they include a picture and the PS4 bars are shaped differently
     ],

@@ -62,22 +62,53 @@ def _rgb(v):
     return (r << 3 | r >> 2, g << 2 | g >> 4, b << 3 | b >> 2)
 
 
-def _color_block(px):
-    """px: 16 (r,g,b,a). Endpoints = extremes along the luminance axis of the visible pixels."""
-    vis = [p[:3] for p in px if p[3] > 0] or [p[:3] for p in px]
-    lum = lambda c: c[0] * 3 + c[1] * 6 + c[2]
-    c0, c1 = _565(max(vis, key=lum)), _565(min(vis, key=lum))
+def _encode_pair(px, c0, c1):
+    """(alpha-weighted squared error, block bytes) for endpoints c0, c1 (565), 4-colour mode."""
     if c0 < c1:
         c0, c1 = c1, c0
     if c0 == c1:
-        return c0.to_bytes(2, 'little') + c1.to_bytes(2, 'little') + b'\0' * 4
+        a = _rgb(c0)
+        err = sum(p[3] * sum((p[t] - a[t]) ** 2 for t in range(3)) for p in px)
+        return err, c0.to_bytes(2, 'little') + c1.to_bytes(2, 'little') + b'\0' * 4
     a, b = _rgb(c0), _rgb(c1)
     pal = [a, b, tuple((2 * x + y) // 3 for x, y in zip(a, b)), tuple((x + 2 * y) // 3 for x, y in zip(a, b))]
-    bits = 0
+    bits = err = 0
     for i, p in enumerate(px):
-        k = min(range(4), key=lambda j: sum((p[t] - pal[j][t]) ** 2 for t in range(3)))
+        d = [sum((p[t] - pal[j][t]) ** 2 for t in range(3)) for j in range(4)]
+        k = min(range(4), key=d.__getitem__)
         bits |= k << (2 * i)
-    return c0.to_bytes(2, 'little') + c1.to_bytes(2, 'little') + bits.to_bytes(4, 'little')
+        err += p[3] * d[k]
+    return err, c0.to_bytes(2, 'little') + c1.to_bytes(2, 'little') + bits.to_bytes(4, 'little')
+
+
+def _color_block(px):
+    """px: 16 (r,g,b,a). Colour only matters as much as the pixel is opaque: faint edge pixels (whose colour is
+    often noise after resizing) must not pick the endpoints, or the solid pixels get tinted (v0.3.11 header: red,
+    green and blue specks on letters). Candidates: the luminance extremes and the ends of the principal colour axis
+    of the pixels with at least a quarter of the block's top alpha; the one with the lower weighted error wins."""
+    top = max(p[3] for p in px)
+    if top == 0:
+        px = [p[:3] + (1,) for p in px]
+        top = 1
+    sig = [p for p in px if p[3] * 4 >= top]
+    lum = lambda c: c[0] * 3 + c[1] * 6 + c[2]
+    cands = [(_565(max(sig, key=lum)), _565(min(sig, key=lum)))]
+    wsum = sum(p[3] for p in sig)
+    mean = [sum(p[3] * p[t] for p in sig) / wsum for t in range(3)]
+    cov = [[sum(p[3] * (p[i] - mean[i]) * (p[j] - mean[j]) for p in sig) for j in range(3)] for i in range(3)]
+    axis = [1.0, 1.0, 1.0]
+    for _ in range(8):
+        axis = [sum(cov[i][j] * axis[j] for j in range(3)) for i in range(3)]
+        n = max(abs(x) for x in axis)
+        if n == 0:
+            break
+        axis = [x / n for x in axis]
+    if any(axis):
+        n2 = sum(x * x for x in axis)
+        proj = [sum((p[t] - mean[t]) * axis[t] for t in range(3)) / n2 for p in sig]
+        ends = [tuple(max(0, min(255, round(mean[t] + s * axis[t]))) for t in range(3)) for s in (min(proj), max(proj))]
+        cands.append((_565(ends[0]), _565(ends[1])))
+    return min((_encode_pair(px, *c) for c in cands), key=lambda r: r[0])[1]
 
 
 def encode_dxt5_block(px):
