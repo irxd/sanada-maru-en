@@ -135,13 +135,14 @@ SPRITES = {
 # the two sprites at one common scale: the first half right-aligned, the second left-aligned, so they join up.
 # {(entry, texture): [(ps4_word_rect, first_kanji_rect, second_kanji_rect[, shift]), ...]} (Vita-scale rects).
 # shift: the game draws the second kanji lower than the first (a staggered stamp); the halves are moved apart
-# vertically by this many texture px (first down, second up) so the word lines up (終了: measured on hardware).
+# vertically by this many texture px (first down, second up) so the word lines up (終了: measured on hardware,
+# 30 px left the halves ~18 screen px apart; 1 texture px is ~0.64 screen px there). The word shrinks to fit.
 STAMPS = {
     (7, 0): [
         ((1574, 282, 1853, 368), (1725, 367, 1864, 516), (1738, 231, 1845, 350)),   # 勝利 -> Victory
         ((1283, 285, 1536, 365), (1885, 317, 2018, 465), (1293, 299, 1401, 417)),   # 敗北 -> Defeat
         ((1568, 185, 1803, 267), (1904, 7, 2030, 149), (1909, 179, 2017, 297)),     # 失敗 -> Failed!
-        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), 30),  # 終了 -> Finished!
+        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), 56),  # 終了 -> Finished!
     ],
 }
 
@@ -158,7 +159,8 @@ def split_word(word, r1, r2, shift=0):
     lo, hi = int(word.width * 0.3), int(word.width * 0.7)
     cut = min(range(lo, hi), key=lambda x: ink[x] * 20 + abs(x - target))
     parts = [word.crop((0, 0, cut, word.height)), word.crop((cut, 0, word.width, word.height))]
-    k = min(w1 / parts[0].width, w2 / parts[1].width, (r1[3] - r1[1]) / word.height, (r2[3] - r2[1]) / word.height)
+    k = min(w1 / parts[0].width, w2 / parts[1].width,
+            (r1[3] - r1[1] - shift) / word.height, (r2[3] - r2[1] - shift) / word.height)
     parts = [im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS) for im in parts]
     if shift:       # the art is centred vertically in its sprite: pad the first half on top, the second below
         assert parts[0].height + shift <= r1[3] - r1[1] and parts[1].height + shift <= r2[3] - r2[1]

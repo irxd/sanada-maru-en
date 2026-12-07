@@ -351,10 +351,15 @@ POPUP_PATCHES = [  # (name, pattern, offset, new, expected matches)
 
 
 # Text layout fixes (bytes in place, no new code; each pattern found `count` times in 1.00 and 1.05):
-#   Dialogue box (event and town talk, one window class; 1.00 constructor 0x81314058): text size 36, line gap 12.0,
-#   anchored at the top (layout y + 100 units, 0x8131514a). The Japanese uses 2 rows, the English needs 3: line gap
-#   12.0 -> 6.0 (pitch 48 -> 42 units) and the text 12 units higher put 3 rows inside the frame. The keyword (link)
-#   rectangles are computed apart with the same gap (link-gap), so they move with it.
+#   Two dialogue windows; the Japanese uses 2 rows, the English needs 3. Line pitch = size field + gap (units of
+#   1/2 px); both windows get pitch 38 (19 px) and the text 12 units higher, so 3 rows sit inside the frame:
+#   - Narration box (battle preparation map; 1.00 constructor 0x81314058): size 36, gap 12.0 -> 2.0 (dlg-gap). Its
+#     text origin goes through a setter only this class calls (1.00 0x81340b82): it now subtracts 12 from y and
+#     falls through into the next function's 'return 0/1' (r0 is not used by either caller) (dlg-ytop).
+#   - Town / event talk window (portrait and name plate; 1.00 constructor 0x812bd3d0): keeps the text box defaults,
+#     size 30, gap 18.0, origin y 84. Three stores at the end of its constructor repeat earlier ones (zeroes to the
+#     same fields); they become gap 8.0 and origin y 72 (talk-gap).
+#   The keyword (link) rectangles are computed with size 36 and their own gap (link-gap): 2.0 keeps pitch 38.
 #   Keyword rectangles (1.00 0x813199b8) keep their own width rule: Latin letters counted 1 em wide (the underline
 #   was far right of the blue words) -> the same half-width branch and K as the 'measure'/'draw' patches.
 #   Popup layouts (3 functions, 1.00 0x81340bd2 / 0x813414fa / 0x81341a3e) measure with whatever wrap width another
@@ -365,9 +370,13 @@ POPUP_PATCHES = [  # (name, pattern, offset, new, expected matches)
 def layout_patches(scale):
     k = 'b' + SCALE_VMOV[scale][1:]          # vmov.f32 s0,#K (SCALE_VMOV encodes s1)
     return [
-        ('dlg-gap', 'c4f85802 0021 c4f85c02 c4f24011 c4f86012', 10, 'c4f2c001', 1),      # movt r1,#0x40c0 (6.0)
-        ('dlg-ytop', '591a a21a 6432 2bf0', 4, '5832', 1),                               # adds r2,#0x58
-        ('link-gap', '0022 4942 e318 c4f24012 c260', 6, 'c4f2c002', 1),                  # movt r2,#0x40c0
+        ('dlg-gap', 'c4f85802 0021 c4f85c02 c4f24011 c4f86012', 10, 'c4f20001', 1),      # movt r1,#0x4000 (2.0)
+        # subs r2,#12; str.w r1,[r0,#0x24c]; str.w r2,[r0,#0x250] (the bx lr is dropped)
+        ('dlg-ytop', 'c0f84c12 c0f85022 7047 d0f87012', 0, '0c3a c0f84c12 c0f85022', 1),
+        # movs r3,#72; str.w r3,[r4,#0x250]; movs.w r7,#0x41000000 (8.0); str.w r7,[r4,#0x260]
+        ('talk-gap', 'c5f8a020 e251 c5f8c820 c5f8cc20 c5f8d020 c4f87c12', 4,
+         '4823 c4f85032 5ff08247 c4f86072', 1),
+        ('link-gap', '0022 4942 e318 c4f24012 c260', 6, 'c4f20002', 1),                  # movt r2,#0x4000 (2.0)
         ('popup-maxw', '0024c2ed010a95ed980a02945b420394', 0, 'c2ed010a95ed980a6ff000445b421461', 3),
         ('link-half', 'd8f84c00 c0b9 9ded040a', 4, '18e0', 1),                           # cbnz -> b
         ('link-K', 'b6ee000a d8ed150a', 0, k, 1),                                        # vmov.f32 s0,#0.5 -> #K

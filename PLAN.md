@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.4 test build** (2026-12-06): 3-row dialogue boxes, keyword underline, v0.3.2 hardware fixes.
+Status: **v0.3.5 test build** (2026-12-07): town talk window fits 3 rows, narration box moved up, menu text.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -43,6 +43,16 @@ v0.3.2 hardware report (names, ticker and popup size confirmed fixed) and what c
   header squeezed to 290 px (that screen clips it)
 - 主戦場 / 副戦場 battle map list headers: atlas 1ST 18 -> Main / Secondary Battlefield (v0.3.4). Atlas 19 labels
   (無双武将, 武将列伝, ...) are Japanese on the PS4 too
+
+v0.3.4 hardware report and what changed in v0.3.5:
+- Town talk text still past the frame: v0.3.3 had patched the battle-prep narration box (pitch 24 -> 21 px on
+  hardware), the town / event talk window is another class (1.00 constructor 0x812bd3d0, owner 0x810991f0) with the
+  text box defaults: size 30, gap 18.0, origin y 84. Its constructor now sets gap 8.0 and origin y 72 (talk-gap)
+- Narration box touching the frame: gap 2.0 and origin 12 units higher in its text-origin setter (dlg-ytop; the old
+  dlg-ytop site, a virtual method at 0x8131514a, showed no effect). Both boxes and the keyword rectangles: pitch 38
+- Pause menu: 'Log' description on 2 rows over the next item: 3 town menu descriptions shortened to one row
+- 'Finished!' halves still ~18 screen px apart: stagger 30 -> 56 texture px (the word is a little smaller)
+
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
   v0.3.0 test: still cut; PS4 art already at the Vita size skipped the fit. 12 labels now squeezed
