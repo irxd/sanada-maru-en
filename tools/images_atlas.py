@@ -56,6 +56,7 @@ SPRITES = {
         # panel (empty in the Japanese art), so the bar must not move up (v0.3.11 had it 2 rows higher: a blue line)
         ((675, 674, 765, 686), (720, 676, 814, 691), 'c'),
         ((572, 651, 636, 676), (473, 666, 547, 690), '~c'),   # 一手 badge -> STRATAGEM
+        ((337, 583, 387, 630), (0, 608, 60, 662), '~c'),   # 達成 stamp (battle list) -> Cleared
         # season bars (夏/秋/冬) stay: they include a picture and the PS4 bars are shaped differently
     ],
     # chapter titles and chapter numbers (1ST 22, texture 1): same order on both platforms
@@ -147,6 +148,9 @@ SPRITES = {
         ((874, 552, 910, 591), (1220, 550, 1262, 595), '~c'),    # 成功 badge -> flag icon
         ((1713, 555, 1751, 590), (1999, 480, 2031, 506), '~c'),  # 失敗 badge -> Failed
         ((1761, 553, 1798, 591), (1550, 522, 1594, 558), '~c'),  # 未 badge -> Locked
+        # bonus objective cleared (yellow; Objective Results): the PS4 atlas 7 has only the red 'Cleared', the yellow
+        # one is in its atlas 17
+        ((1355, 537, 1398, 576), (17, 0, (639, 363, 683, 396)), '~c'),  # 成功 (yellow) -> Cleared
     ],
 }
 
@@ -352,11 +356,14 @@ def patch_texture(d: bytes, t, sprites, ps4_img):
     opx = orig.load()
     touched = set()
     for vr, pr, align in sprites:
+        src = ps4_img
+        if isinstance(pr, tuple) and isinstance(pr[0], Image.Image):   # art from another PS4 texture
+            src, pr = pr
         if align.startswith('~'):          # approximate rectangles: tighten both to the sprite's own pixels
             align = align[1:]
             vr = tighten(orig, vr)
             if not isinstance(pr, Image.Image):
-                pr = tighten(ps4_img, pr)
+                pr = tighten(src, pr)
         x0, y0, x1, y1 = vr
         _, foreign = split_rect(orig, vr)  # pieces of neighbouring sprites inside the rect stay as they are
         im.paste(Image.new('RGBA', (x1 - x0, y1 - y0), (0, 0, 0, 0)), (x0, y0))
@@ -365,7 +372,7 @@ def patch_texture(d: bytes, t, sprites, ps4_img):
             dx = {'l': 0, 'c': (x1 - x0 - art.width) // 2, 'r': x1 - x0 - art.width}[align]
             dy = (y1 - y0 - art.height) // 2
         else:
-            art, (dx, dy) = fit(ps4_crop(ps4_img, pr), (x1 - x0, y1 - y0), align)
+            art, (dx, dy) = fit(ps4_crop(src, pr), (x1 - x0, y1 - y0), align)
         im.alpha_composite(art, (x0 + dx, y0 + dy))
         ipx = im.load()
         for x, y in foreign:
@@ -379,6 +386,13 @@ def patch_texture(d: bytes, t, sprites, ps4_img):
     return swizzle_blocks(bytes(blocks), w, h, 16)
 
 
+def ps4_texture(v, p, mp, entry, k):
+    """The PS4 twin of Vita texture (entry, k), scaled to the Vita texture's size."""
+    t = parse_g1t(v.read(entry))['textures'][k]
+    dp = p.read(mp[entry])
+    return decode(dp, parse_g1t(dp)['textures'][k], ps4=True).resize((t['w'], t['h']), Image.LANCZOS)
+
+
 def build(v, p, mp):
     out = {}
     for key in sorted(set(SPRITES) | set(AUTO) | set(STAMPS)):
@@ -388,7 +402,9 @@ def build(v, p, mp):
         t = parse_g1t(d)['textures'][k]
         tp = parse_g1t(dp)['textures'][k]
         ps4 = decode(dp, tp, ps4=True).resize((t['w'], t['h']), Image.LANCZOS)
-        sprites = list(SPRITES.get(key, []))
+        # a PS4 rect given as (entry, texture, rect) is taken from that entry's PS4 twin (Vita-scale coordinates)
+        sprites = [(vr, (ps4_texture(v, p, mp, pr[0], pr[1]), pr[2]) if len(pr) == 3 else pr, al)
+                   for vr, pr, al in SPRITES.get(key, [])]
         if key in AUTO:
             sprites += auto_pairs(decode(d, t), ps4, *AUTO[key])
         for pr, r1, r2, *shift in STAMPS.get(key, []):

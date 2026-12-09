@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.14 test build** (2026-12-09): Finished! stamp halves (tilt), shorter call-horse label.
+Status: **v0.3.15 test build** (2026-12-09): fit-to-width text (stratagem conditions), Cleared stamps, battle dialogue width.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -76,6 +76,11 @@ v0.3.4 hardware report and what changed in v0.3.5:
   their own shapes (split_rect: solid shapes mostly inside the rect); cut-in neighbours stay. Header kanji tops.
 - v0.3.14: Finished! second half drawn turned ~8 degrees by the game: counter-turned, shift 56 -> 50 (check).
   Controls 'Call horse: Upper left of rear touch pad' squeezed tiny -> own text 'Call horse: Rear pad top left'.
+- v0.3.15: eboot FIT: a string starting with U+E03F + 2 digits is squeezed horizontally to that many em (cave
+  between the 4 text draw functions and the string drawer). Used for the stratagem conditions (1ST 125 /12,
+  17 em: battle preparation panel and Stratagems cards); the 8 longest got shorter own wording. Battle dialogue
+  wrap 24 -> 22 em (portrait on the right). 達成 stamp on the battle list (1ST 5 tex 2) and the yellow bonus
+  成功 badge (1ST 7, art from the PS4 atlas 17) -> Cleared.
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut

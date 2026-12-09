@@ -123,7 +123,7 @@ NAME_SEQS = [  # pattern with ?? wildcards, replacement (one table base in r5, f
 # be written over a relocation target (the loader rewrites those): see check_relocs().
 TICKER_HOOK = '11f138023c3100251468'      # adds.w r2,r1,#0x38; adds r1,#0x3c; movs r5,#0; ldr r4,[r2]
 TICKER_CAVE = '2de9f04fadf2544dddf8784488460890'                       # dead function (1.00 0x813d19f4)
-TICKER_AT, TICKER_SIZE = 0x170, 0x280     # relocations in the dead function end at +0x16c
+TICKER_AT, TICKER_SIZE = 0x170, 0x1d0     # relocations in the dead function end at +0x16c; the blob is 0x1ca
 NAME_CAVE = 0x3f0                         # up to 0x4f0
 
 # Glyph budget. The text renderer (1.00 struct 0x81a0cd94) keeps one pointer per glyph in a 1024-entry array that is
@@ -152,6 +152,70 @@ GLYPH_ROLLBACK = [  # (pattern, site offset in it, cave code, matches)
     # 0x81319328: count at sb + 0x408 (sb = struct + 0x1000), start index r8; glyph count at sb + 4
     ('c9f80804 ddf80414', 0, 'str.w r0, [sb, #0x408]; str.w r8, [sb, #4]; bx lr', 1),
 ]
+# Fit to width. A string that starts with the button icon U+E03F (unused; markup makes it 0x0f 0x7f) and two digits
+# NN is squeezed horizontally to at most NN em (em = the text size): the 4 text draw functions call the string drawer
+# (1.00 0x8131833c: r0 text object, r1 marked-up string, r2 -1, s0-s2 position) through a cave that strips the
+# marker, measures the rest (1.00 0x81317f6a: obj, str, &w, &h, &lines, 0 = already marked up), lowers the
+# horizontal size (obj + 0x1454) for this one string when it is wider, draws it and puts the size back.
+# build_text.py FIT adds the marker (stratagem conditions, v0.3.15). The cave follows the ticker blob (the dead
+# function ends at +0x4f0; live code follows it).
+FIT_CAVE, FIT_SIZE = 0x340, 0xb0
+DRAW_FN = '2de9f04f2ded088ac7b0'             # push.w {r4-fp,lr}; vpush {s16-s23}; sub sp,#0x11c
+MEASURE_FN = '2de9b04f2ded048aadf2284d'      # push.w {r4,r5,r7-fp,lr}; vpush {s16-s19}; subw sp,sp,#0x428
+FIT_ASM = """
+    ldrb r3, [r1]
+    cmp r3, #0x0f
+    bne plain
+    ldrb r3, [r1, #1]
+    cmp r3, #0x7f
+    beq fit
+plain:
+    b.w #{draw}
+fit:
+    push {{r4, r5, r6, r7, lr}}
+    vpush {{s0, s1, s2}}
+    sub sp, #24
+    mov r4, r0
+    ldrb r5, [r1, #2]
+    subs r5, #0x30
+    ldrb r6, [r1, #3]
+    subs r6, #0x30
+    add.w r5, r5, r5, lsl #2
+    add.w r5, r6, r5, lsl #1
+    adds r6, r1, #4
+    mov r7, r2
+    mov r1, r6
+    add r2, sp, #16
+    str r2, [sp]
+    movs r2, #0
+    str r2, [sp, #4]
+    add r2, sp, #8
+    add r3, sp, #12
+    bl #{measure}
+    add.w r3, r4, #0x1400
+    vldr s1, [r3, #0x54]
+    vmov s2, r5
+    vcvt.f32.s32 s2, s2
+    vmul.f32 s2, s2, s1
+    vldr s0, [sp, #8]
+    vmov r5, s1
+    vcmp.f32 s0, s2
+    vmrs APSR_nzcv, fpscr
+    ble keep
+    vmul.f32 s3, s1, s2
+    vdiv.f32 s3, s3, s0
+    vstr s3, [r3, #0x54]
+keep:
+    add sp, #24
+    vpop {{s0, s1, s2}}
+    mov r0, r4
+    mov r1, r6
+    mov r2, r7
+    bl #{draw}
+    add.w r3, r4, #0x1400
+    str r5, [r3, #0x54]
+    pop {{r4, r5, r6, r7, pc}}
+"""
 # general name builder: add r0,sp,#0; blx strlen; adds r0,r6,r0; add r1,sp,#0x20; blx strcpy; b done
 NAME_JOIN = '00a8????????301808a9????????'
 TICKER_ASM = """
@@ -415,6 +479,18 @@ def code_patches(elf: bytearray):
         put(gcave, asm_src, 16)
         for s in sites:
             put(s + at_in, f'bl #{to_va(elf, gcave)}', 4)
+    # fit to width: the string drawer's 4 callers go through the FIT cave
+    draw = to_va(elf, find_one(elf, DRAW_FN, 'draw-string'))
+    measure = to_va(elf, find_one(elf, MEASURE_FN, 'measure-string'))
+    fcave = tcave + FIT_CAVE
+    put(fcave, FIT_ASM.format(draw=draw, measure=measure), FIT_SIZE)
+    start = find_one(elf, DRAW_FN, 'draw-string')
+    sites = [o for o in range(start, start + 0x1400, 2)
+             for x in md.disasm(bytes(elf[o:o + 4]), to_va(elf, o), count=1)
+             if x.mnemonic == 'bl' and x.op_str == f'#{draw:#x}']
+    assert len(sites) == 4, [hex(to_va(elf, s)) for s in sites]
+    for s in sites:
+        put(s, f'bl #{to_va(elf, fcave)}', 4)
 
 
 # System message windows (autosave notice, Yes/No and save/load prompts; 1.00 0x81340950-0x81342100): every

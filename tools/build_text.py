@@ -39,7 +39,9 @@ from textwrap_vita import Metrics, fixup                     # noqa: E402
 # Text boxes shared by every battle script (Cont of 8 children): child 2 = battle messages (center banner),
 # child 3 = battle dialogue. Both are 2 lines; widths = 99th percentile of the Japanese lines over all battles
 # (a single script's own lines are often much shorter than the box).
-BATTLE_BOXES = {'/2': (21.0, 2), '/3': (24.0, 2)}
+# '/3' was 24.0: since the text starts further right (build_eboot.py 'battle-x', v0.3.9) a 23 em line ran into the
+# portrait on the right (v0.3.14 hardware), so 22.0
+BATTLE_BOXES = {'/2': (21.0, 2), '/3': (22.0, 2)}
 
 
 # Other known boxes, per 1ST entry: {entry: {parent ('/x/*' = every group under /x/): (width em, lines)}}
@@ -51,6 +53,14 @@ ENTRY_BOXES = {
 # Name readings (kana under a name in the Chronicles and the speaker info): the PS4 repeats the English name there,
 # so the name showed twice. They are drawn blank ('|', tools/build_font.py) and keep a non-empty string.
 READINGS = {('1ST:128', '/2'), ('_ForPatch/Data/DataString_Tips.bin', '/2')}
+
+
+# One-line texts drawn in a fixed space that the English overflows: {(where, parent): width em}. A longer string gets
+# FIT_MARK + 2 digits (the width) in front; the eboot (build_eboot.py, FIT) strips it and squeezes the line
+# horizontally to that width. Stratagem trigger conditions (1ST 125 /12): battle preparation panel ('?? (...)', the
+# Japanese fills 17 em) and the Stratagems screen cards.
+FIT = {('1ST:125', '/12'): 17}
+FIT_MARK = '\ue03f'      # an unused button icon code (icons are U+E000-U+E01B); 0x0f 0x7f after markup
 
 
 def wrap_fields(metrics, s, ja, limit):
@@ -134,7 +144,11 @@ def fill(tr, metrics, where, items, twins, boxes=None):
                 if rows(s) > max_lines:
                     tr.report.append(f'{where}{path}\tLINES {s.count(chr(10)) + 1} > {max_lines}\t{limit:.1f} em\t{s!r}'
                                      f'\t{key(get(h, k))}')
+            fit = FIT.get((where, parent))
+            if fit and '\n' not in s and metrics.width(s) > fit:
+                s = f'{FIT_MARK}{fit:02d}{s}'
             put(h, k, s.encode('utf-8'))
+
 
 def rows(s):
     """Rows of box text (the part before the first '＠')."""
