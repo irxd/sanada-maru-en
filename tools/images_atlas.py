@@ -157,20 +157,22 @@ SPRITES = {
 # {(entry, texture): [(ps4_word_rect, first_kanji_rect, second_kanji_rect[, shift]), ...]} (Vita-scale rects).
 # shift: the game draws the second kanji lower than the first (a staggered stamp); the halves are moved apart
 # vertically by this many texture px (first down, second up) so the word lines up (終了: measured on hardware,
-# 30 px left the halves ~18 screen px apart; 1 texture px is ~0.64 screen px there). The word shrinks to fit.
+# 30 px left the halves ~18 screen px apart; 56 left 'ed!' a few px high and rising to the right: the game turns
+# the 了 sprite ~8 degrees, so 50 px and tilt -8 (v0.3.14, check on hardware)). The word shrinks to fit.
 STAMPS = {
     (7, 0): [
         ((1574, 282, 1853, 368), (1725, 367, 1864, 516), (1738, 231, 1845, 350)),   # 勝利 -> Victory
         ((1283, 285, 1536, 365), (1885, 317, 2018, 465), (1293, 299, 1401, 417)),   # 敗北 -> Defeat
         ((1568, 185, 1803, 267), (1904, 7, 2030, 149), (1909, 179, 2017, 297)),     # 失敗 -> Failed!
-        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), 56),  # 終了 -> Finished!
+        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), 50, -8),  # 終了 -> Finished!
     ],
 }
 
 
-def split_word(word, r1, r2, shift=0):
+def split_word(word, r1, r2, shift=0, tilt=0):
     """Cut `word` (cropped art) in two for sprites r1 and r2: returns [(r1, art1, 'r'), (r2, art2, 'l')].
-    `shift`: px the second half is drawn lower on screen than the first, compensated in the art."""
+    `shift`: px the second half is drawn lower on screen than the first, compensated in the art.
+    `tilt`: degrees (counter-clockwise) the second half is turned by, to undo the game turning that sprite."""
     box = word.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
     word = word.crop(box)
     w1, w2 = r1[2] - r1[0], r2[2] - r2[0]
@@ -183,6 +185,11 @@ def split_word(word, r1, r2, shift=0):
     k = min(w1 / parts[0].width, w2 / parts[1].width,
             (r1[3] - r1[1] - shift) / word.height, (r2[3] - r2[1] - shift) / word.height)
     parts = [im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS) for im in parts]
+    if tilt:
+        im = parts[1].rotate(tilt, Image.BICUBIC, expand=True)
+        im = im.crop(im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox())
+        f = min(1, w2 / im.width, (r2[3] - r2[1] - shift) / im.height)
+        parts[1] = im.resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.LANCZOS)
     if shift:       # the art is centred vertically in its sprite: pad the first half on top, the second below
         assert parts[0].height + shift <= r1[3] - r1[1] and parts[1].height + shift <= r2[3] - r2[1]
         pads = []

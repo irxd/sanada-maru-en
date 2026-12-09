@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.13 test build** (2026-12-07): blue line under the hero panel (Protect plate), header dots, atlas neighbours kept.
+Status: **v0.3.14 test build** (2026-12-09): Finished! stamp halves (tilt), shorter call-horse label.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -74,6 +74,8 @@ v0.3.4 hardware report and what changed in v0.3.5:
 - v0.3.13: the blue line was the 護衛 -> Protect plate: its rect took in the bottom rows of a panel frame the game
   stretches under the hero panel, cleared them and drew the plate there. Atlas sprites now clear and take only
   their own shapes (split_rect: solid shapes mostly inside the rect); cut-in neighbours stay. Header kanji tops.
+- v0.3.14: Finished! second half drawn turned ~8 degrees by the game: counter-turned, shift 56 -> 50 (check).
+  Controls 'Call horse: Upper left of rear touch pad' squeezed tiny -> own text 'Call horse: Rear pad top left'.
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
