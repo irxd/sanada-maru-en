@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.16 test build** (2026-12-09): battle dialogue text off the box's faded left edge; v0.3.15 fixes.
+Status: **v0.3.17 test build** (2026-12-13): Finished! stamp laid out from the game's measured sprite placement.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -82,6 +82,9 @@ v0.3.4 hardware report and what changed in v0.3.5:
   wrap 24 -> 22 em (portrait on the right). 達成 stamp on the battle list (1ST 5 tex 2) and the yellow bonus
   成功 badge (1ST 7, art from the PS4 atlas 17) -> Cleared.
 - v0.3.16: battle dialogue (portrait on the right) text was still on the box's faded left edge: x 40 -> 72.
+- v0.3.17: Finished! stamp: fitted the game's drawing of the two 終了 sprites to a hardware screenshot of known
+  art (1:1, unrotated, second sprite at +126,+60 screen px; the earlier tilt and 0.64 px scale guesses were
+  wrong). The halves are now laid out so the word is whole on screen; tools/preview_stamps.py renders it.
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut

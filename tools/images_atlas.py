@@ -156,53 +156,72 @@ SPRITES = {
 
 
 # Result stamps (1ST 7): the Vita draws each result as two kanji sprites (勝+利, 敗+北, 失+敗, 終+了), the PS4 as
-# one English word. The word is cut at the letter gap nearest to the two sprites' width ratio and the halves go into
-# the two sprites at one common scale: the first half right-aligned, the second left-aligned, so they join up.
-# {(entry, texture): [(ps4_word_rect, first_kanji_rect, second_kanji_rect[, shift]), ...]} (Vita-scale rects).
-# shift: the game draws the second kanji lower than the first (a staggered stamp); the halves are moved apart
-# vertically by this many texture px (first down, second up) so the word lines up (終了: measured on hardware,
-# 30 px left the halves ~18 screen px apart; 56 left 'ed!' a few px high and rising to the right: the game turns
-# the 了 sprite ~8 degrees, so 50 px and tilt -8 (v0.3.14, check on hardware)). The word shrinks to fit.
+# one English word. The word is cut at a letter gap and the halves go into the two sprites at one common scale.
+# {(entry, texture): [(ps4_word_rect, first_kanji_rect, second_kanji_rect[, {'at': (dx, dy)}]), ...]}
+# (Vita-scale rects). Without 'at' the first half is right-aligned and the second left-aligned, so they join up
+# when the game draws the sprites side by side. 'at' is where the game draws the second sprite's top-left corner
+# relative to the first's, in screen px (the sprites are drawn 1:1, unrotated): the halves are then laid out so
+# the word is whole on screen. 終了 was fitted to a hardware screenshot (tools/preview_stamps.py shows the result).
 STAMPS = {
     (7, 0): [
         ((1574, 282, 1853, 368), (1725, 367, 1864, 516), (1738, 231, 1845, 350)),   # 勝利 -> Victory
         ((1283, 285, 1536, 365), (1885, 317, 2018, 465), (1293, 299, 1401, 417)),   # 敗北 -> Defeat
         ((1568, 185, 1803, 267), (1904, 7, 2030, 149), (1909, 179, 2017, 297)),     # 失敗 -> Failed!
-        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), 50, -8),  # 終了 -> Finished!
+        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), {'at': (126, 60)}),  # 終了 -> Finished!
     ],
 }
 
 
-def split_word(word, r1, r2, shift=0, tilt=0):
-    """Cut `word` (cropped art) in two for sprites r1 and r2: returns [(r1, art1, 'r'), (r2, art2, 'l')].
-    `shift`: px the second half is drawn lower on screen than the first, compensated in the art.
-    `tilt`: degrees (counter-clockwise) the second half is turned by, to undo the game turning that sprite."""
-    box = word.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
-    word = word.crop(box)
-    w1, w2 = r1[2] - r1[0], r2[2] - r2[0]
+def _ink_box(im):
+    return im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+
+
+def split_word(word, r1, r2, at=None):
+    """Cut `word` (cropped art) in two for sprites r1 and r2: returns [(r1, art1, align), (r2, art2, align)]."""
+    word = word.crop(_ink_box(word))
+    w1, h1, w2, h2 = r1[2] - r1[0], r1[3] - r1[1], r2[2] - r2[0], r2[3] - r2[1]
+    if at:
+        return _split_at(word, (w1, h1), (w2, h2), at, r1, r2)
     target = word.width * w1 / (w1 + w2)
     a = word.getchannel('A').load()
     ink = [sum(1 for y in range(word.height) if a[x, y] > 200) for x in range(word.width)]   # letter cores
     lo, hi = int(word.width * 0.3), int(word.width * 0.7)
     cut = min(range(lo, hi), key=lambda x: ink[x] * 20 + abs(x - target))
     parts = [word.crop((0, 0, cut, word.height)), word.crop((cut, 0, word.width, word.height))]
-    k = min(w1 / parts[0].width, w2 / parts[1].width,
-            (r1[3] - r1[1] - shift) / word.height, (r2[3] - r2[1] - shift) / word.height)
+    k = min(w1 / parts[0].width, w2 / parts[1].width, h1 / word.height, h2 / word.height)
     parts = [im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS) for im in parts]
-    if tilt:
-        im = parts[1].rotate(tilt, Image.BICUBIC, expand=True)
-        im = im.crop(im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox())
-        f = min(1, w2 / im.width, (r2[3] - r2[1] - shift) / im.height)
-        parts[1] = im.resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.LANCZOS)
-    if shift:       # the art is centred vertically in its sprite: pad the first half on top, the second below
-        assert parts[0].height + shift <= r1[3] - r1[1] and parts[1].height + shift <= r2[3] - r2[1]
-        pads = []
-        for im, top in ((parts[0], shift), (parts[1], 0)):
-            c = Image.new('RGBA', (im.width, im.height + shift), (0, 0, 0, 0))
-            c.paste(im, (0, top))
-            pads.append(c)
-        parts = pads
     return [(r1, parts[0], 'r'), (r2, parts[1], 'l')]
+
+
+def _split_at(word, size1, size2, at, r1, r2):
+    """Largest scale (at most 1:1) and a letter-gap cut at which the word, drawn whole on screen, has its left part
+    inside sprite 1 and its right part inside sprite 2 (drawn at offset `at` from sprite 1); centred in the room."""
+    (w1, h1), (w2, h2), (dx, dy) = size1, size2, at
+    for k in [1 - n / 100 for n in range(60)]:
+        im = word.resize((max(1, round(word.width * k)), max(1, round(word.height * k))), Image.LANCZOS)
+        a = im.getchannel('A').load()
+        ink = [sum(1 for y in range(im.height) if a[x, y] > 200) for x in range(im.width)]
+        cuts = sorted(range(int(im.width * 0.3), int(im.width * 0.7)), key=lambda x: (ink[x], abs(x - im.width / 2)))
+        best = None
+        for cut in cuts[:12]:
+            lb = _ink_box(im.crop((0, 0, cut, im.height)))
+            rb = _ink_box(im.crop((cut, 0, im.width, im.height)))
+            if not lb or not rb:
+                continue
+            rb = (rb[0] + cut, rb[1], rb[2] + cut, rb[3])
+            xr = (max(-lb[0], dx - rb[0]), min(w1 - lb[2], dx + w2 - rb[2]))
+            yr = (max(-lb[1], dy - rb[1]), min(h1 - lb[3], dy + h2 - rb[3]))
+            if xr[0] <= xr[1] and yr[0] <= yr[1]:
+                score = (ink[cut], -min(xr[1] - xr[0], yr[1] - yr[0]))    # cleanest cut, then most room
+                if best is None or score < best[0]:
+                    best = (score, cut, (xr[0] + xr[1]) // 2, (yr[0] + yr[1]) // 2)
+        if best:
+            _, cut, x, y = best
+            a1, a2 = Image.new('RGBA', size1, (0, 0, 0, 0)), Image.new('RGBA', size2, (0, 0, 0, 0))
+            a1.paste(im.crop((0, 0, cut, im.height)), (x, y))
+            a2.paste(im.crop((cut, 0, im.width, im.height)), (x + cut - dx, y - dy))
+            return [(r1, a1, 'l'), (r2, a2, 'l')]
+    raise SystemExit(f'stamp {r1} {r2}: the word does not fit the two sprites')
 
 
 # Atlases with the same layout on both platforms: sprites are found automatically (clusters of visible pixels)
@@ -407,8 +426,8 @@ def build(v, p, mp):
                    for vr, pr, al in SPRITES.get(key, [])]
         if key in AUTO:
             sprites += auto_pairs(decode(d, t), ps4, *AUTO[key])
-        for pr, r1, r2, *shift in STAMPS.get(key, []):
-            sprites += split_word(ps4.crop(pr), r1, r2, *shift)
+        for pr, r1, r2, *opt in STAMPS.get(key, []):
+            sprites += split_word(ps4.crop(pr), r1, r2, **(opt[0] if opt else {}))
         new = patch_texture(d, t, sprites, ps4)
         s = data_start(d, t)
         out[entry] = d[:s] + new + d[s + len(new):]
