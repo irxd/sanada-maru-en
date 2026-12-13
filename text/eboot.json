@@ -217,5 +217,7 @@
  "06cde799a4": "Created officer Musou image %02d",
  "5ca61958c0": "Created officer portrait %02d",
  "b109479ada": "Image save data for created officers.",
- "fa029d2868": "Save Data"
+ "fa029d2868": "Save Data",
+ "7d5620749c": "%s ([b]",
+ "44903c6a49": "%s[/])"
 }

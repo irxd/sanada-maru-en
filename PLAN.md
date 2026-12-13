@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.17 test build** (2026-12-13): Finished! stamp laid out from the game's measured sprite placement.
+Status: **v0.3.18 test build** (2026-12-13): material popup brackets and line break; v0.3.17 Finished! stamp.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -85,6 +85,9 @@ v0.3.4 hardware report and what changed in v0.3.5:
 - v0.3.17: Finished! stamp: fitted the game's drawing of the two 終了 sprites to a hardware screenshot of known
   art (1:1, unrotated, second sprite at +126,+60 screen px; the earlier tilt and 0.64 px scale guesses were
   wrong). The halves are now laid out so the word is whole on screen; tools/preview_stamps.py renders it.
+- v0.3.18: item names with rarity are built in the eboot from "%s（[b]" + "☆"s + "%s[/]）": full-width
+  brackets -> " (" and ")". The material popup (1ST 125 /5/92, /5/95) overflowed its box: own wording
+  'Acquired:\n"%s" x%d' (name on its own line; %s/%d order kept).
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
