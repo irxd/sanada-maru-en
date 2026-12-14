@@ -39,8 +39,7 @@ from textwrap_vita import Metrics, fixup                     # noqa: E402
 # Text boxes shared by every battle script (Cont of 8 children): child 2 = battle messages (center banner),
 # child 3 = battle dialogue. Both are 2 lines; widths = 99th percentile of the Japanese lines over all battles
 # (a single script's own lines are often much shorter than the box).
-# '/3' was 24.0: since the text starts further right (build_eboot.py 'battle-x', v0.3.9) a 23 em line ran into the
-# portrait on the right (v0.3.14 hardware), so 22.0
+# '/3' was 24.0: a 23 em line ran into the portrait on the right (v0.3.14 hardware), so 22.0
 BATTLE_BOXES = {'/2': (21.0, 2), '/3': (22.0, 2)}
 
 

@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.18 test build** (2026-12-13): material popup brackets and line break; v0.3.17 Finished! stamp.
+Status: **v0.3.19 test build** (2026-12-15): town speech bubble text back at the game's x; v0.3.18 material popup.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -63,7 +63,8 @@ v0.3.4 hardware report and what changed in v0.3.5:
   in the battle feedback atlas (1ST 7), not the 1ST 17 ones (already English; no other copy in any archive). Results
   draws the bonus 成功 yellow, likely the same sprite tinted. PS4 art: 成功 -> flag icon, 失敗 -> Failed, 未 -> Locked
 - v0.3.9: battle dialogue box (portrait on the right) started the text on its faded left edge: origin x 24 -> 40
-  (battle-x). Musou kanji splashes (真 etc., 1ST 3648-3861): the PS4 keeps the same kanji art, left as they are.
+  (battle-x; wrong class, see v0.3.19). Musou kanji splashes (真 etc., 1ST 3648-3861): the PS4 keeps the same
+  kanji art, left as they are.
   Officer creation atlas (1ST 9, 新武将作成...): a Samurai Warriors 4 leftover, Japanese on the PS4 too, not reachable
 - v0.3.10: button guide labels (and the end of a tutorial page) drawn as gaps on busy screens: the renderer holds
   1024 glyphs per frame and skips the rest. Each text draw call now gives its glyphs back after submitting them
@@ -81,13 +82,21 @@ v0.3.4 hardware report and what changed in v0.3.5:
   17 em: battle preparation panel and Stratagems cards); the 8 longest got shorter own wording. Battle dialogue
   wrap 24 -> 22 em (portrait on the right). 達成 stamp on the battle list (1ST 5 tex 2) and the yellow bonus
   成功 badge (1ST 7, art from the PS4 atlas 17) -> Cleared.
-- v0.3.16: battle dialogue (portrait on the right) text was still on the box's faded left edge: x 40 -> 72.
+- v0.3.16: battle dialogue (portrait on the right) text was still on the box's faded left edge: x 40 -> 72 (wrong
+  class, see v0.3.19).
 - v0.3.17: Finished! stamp: fitted the game's drawing of the two 終了 sprites to a hardware screenshot of known
   art (1:1, unrotated, second sprite at +126,+60 screen px; the earlier tilt and 0.64 px scale guesses were
   wrong). The halves are now laid out so the word is whole on screen; tools/preview_stamps.py renders it.
 - v0.3.18: item names with rarity are built in the eboot from "%s（[b]" + "☆"s + "%s[/]）": full-width
   brackets -> " (" and ")". The material popup (1ST 125 /5/92, /5/95) overflowed its box: own wording
   'Acquired:\n"%s" x%d' (name on its own line; %s/%d order kept).
+- v0.3.19: town NPC speech bubbles (one line over the NPC) had a ~35 px gap left of the text and the text ran
+  past the box's right edge. The 'battle-x' patch (v0.3.9 / v0.3.16) was on these bubbles, not on the battle
+  dialogue box: the class with text draw 1.00 0x812bb3be belongs to a manager (0x81095de0, 3 windows) that only
+  the town scene creates and calls, and it draws a text-sized frame (measured width + 45 units) with no portrait.
+  battle-x removed: the text starts at the game's x 24 again. The battle dialogue box (portrait, name, HP bar)
+  is drawn by other code that was never patched: if its text still sits on the faded edge, it needs a new
+  screenshot and its own class.
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
