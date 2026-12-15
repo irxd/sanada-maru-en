@@ -161,41 +161,38 @@ SPRITES = {
 
 # Result stamps (1ST 7): the Vita draws each result as two kanji sprites (勝+利, 敗+北, 失+敗, 終+了), the PS4 as
 # one English word. The word is cut at a letter gap and the halves go into the two sprites at one common scale.
-# {(entry, texture): [(ps4_word_rect, first_kanji_rect, second_kanji_rect[, {'at': (dx, dy)}]), ...]}
-# (Vita-scale rects). Without 'at' the first half is right-aligned and the second left-aligned, so they join up
-# when the game draws the sprites side by side. 'at' is where the game draws the second sprite's top-left corner
-# relative to the first's, in screen px (the sprites are drawn 1:1, unrotated): the halves are then laid out so
-# the word is whole on screen. 終了 and 勝利 were fitted to hardware screenshots: both put the second sprite's centre at
-# about (+107, +44) from the first's, so 敗北 and 失敗 use that too (inferred). tools/preview_stamps.py shows the result.
+# {(entry, texture): [(ps4_word_rect, first_kanji_rect, second_kanji_rect, first_cell, second_cell), ...]}
+# (Vita-scale rects.) The game draws 156x156 cells from the sprite table in the eboot (SPRITE_TABLE; the cells' top-left
+# corners are given here, tools/preview_stamps.py checks them against the eboot), 1:1 and unrotated, with the second
+# cell STAMP_STEP screen px from the first: 勝利 and 終了 were fitted to hardware screenshots and both give exactly
+# this step. The halves are laid out so the word is whole on screen.
+SPRITE_TABLE = {'app': 0x601d80, 'patch': 0x603dc0}   # eboot.bin.elf file offset: 682 x u16 (tex, id, x, y, w, h, texW, texH)
+STAMP_IDS = 285                                        # first record of 1ST 7; records 285-292 are the stamp cells
+STAMP_CELL, STAMP_STEP = 156, (111, 39)
 STAMPS = {
     (7, 0): [
-        ((1574, 282, 1853, 368), (1725, 367, 1864, 516), (1738, 231, 1845, 350), {'at': (124, 59)}),   # 勝利 -> Victory
-        ((1283, 285, 1536, 365), (1885, 317, 2018, 465), (1293, 299, 1401, 417), {'at': (120, 59)}),   # 敗北 -> Defeat
-        ((1568, 185, 1803, 267), (1904, 7, 2030, 149), (1909, 179, 2017, 297), {'at': (116, 56)}),     # 失敗 -> Failed!
-        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), {'at': (126, 60)}),  # 終了 -> Finished!
+        ((1574, 282, 1853, 368), (1725, 367, 1864, 516), (1738, 231, 1845, 350), (1716, 364), (1716, 208)),  # 勝利 -> Victory
+        ((1283, 285, 1536, 365), (1885, 317, 2018, 465), (1293, 299, 1401, 417), (1872, 312), (1272, 276)),  # 敗北 -> Defeat
+        ((1568, 185, 1803, 267), (1904, 7, 2030, 149), (1909, 179, 2017, 297), (1888, 0), (1888, 156)),      # 失敗 -> Failed!
+        ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), (1116, 216), (960, 216)),     # 終了 -> Finished!
     ],
 }
+
+
+def stamp_offset(r1, r2, c1, c2):
+    """Where the game draws rect r2's top-left corner relative to r1's (screen px), from their cells."""
+    return tuple(STAMP_STEP[i] + (r2[i] - c2[i]) - (r1[i] - c1[i]) for i in (0, 1))
 
 
 def _ink_box(im):
     return im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
 
 
-def split_word(word, r1, r2, at=None):
+def split_word(word, r1, r2, c1, c2):
     """Cut `word` (cropped art) in two for sprites r1 and r2: returns [(r1, art1, align), (r2, art2, align)]."""
     word = word.crop(_ink_box(word))
-    w1, h1, w2, h2 = r1[2] - r1[0], r1[3] - r1[1], r2[2] - r2[0], r2[3] - r2[1]
-    if at:
-        return _split_at(word, (w1, h1), (w2, h2), at, r1, r2)
-    target = word.width * w1 / (w1 + w2)
-    a = word.getchannel('A').load()
-    ink = [sum(1 for y in range(word.height) if a[x, y] > 200) for x in range(word.width)]   # letter cores
-    lo, hi = int(word.width * 0.3), int(word.width * 0.7)
-    cut = min(range(lo, hi), key=lambda x: ink[x] * 20 + abs(x - target))
-    parts = [word.crop((0, 0, cut, word.height)), word.crop((cut, 0, word.width, word.height))]
-    k = min(w1 / parts[0].width, w2 / parts[1].width, h1 / word.height, h2 / word.height)
-    parts = [im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS) for im in parts]
-    return [(r1, parts[0], 'r'), (r2, parts[1], 'l')]
+    return _split_at(word, (r1[2] - r1[0], r1[3] - r1[1]), (r2[2] - r2[0], r2[3] - r2[1]),
+                     stamp_offset(r1, r2, c1, c2), r1, r2)
 
 
 def _split_at(word, size1, size2, at, r1, r2):
@@ -431,8 +428,8 @@ def build(v, p, mp):
                    for vr, pr, al in SPRITES.get(key, [])]
         if key in AUTO:
             sprites += auto_pairs(decode(d, t), ps4, *AUTO[key])
-        for pr, r1, r2, *opt in STAMPS.get(key, []):
-            sprites += split_word(ps4.crop(pr), r1, r2, **(opt[0] if opt else {}))
+        for pr, r1, r2, c1, c2 in STAMPS.get(key, []):
+            sprites += split_word(ps4.crop(pr), r1, r2, c1, c2)
         new = patch_texture(d, t, sprites, ps4)
         s = data_start(d, t)
         out[entry] = d[:s] + new + d[s + len(new):]

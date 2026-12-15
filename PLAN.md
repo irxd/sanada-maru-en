@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.20 test build** (2026-12-15): season plates, Victory / Defeat / Failed! stamps, objective text wrap.
+Status: **v0.3.21 test build** (2026-12-15): season plates, Victory / Defeat / Failed! stamps, objective text wrap.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -102,6 +102,11 @@ v0.3.4 hardware report and what changed in v0.3.5:
   (about +107,+44), so Defeat and Failed! use the same offset (inferred: check on hardware). Objective text
   (battle scripts /4, 'text＠HUD line＠title') ran out of the Objective Results box: the wrap width was measured
   over the fields after '＠' too (up to 37 em). Now 21 em, up to 26 em where needed for 2 rows (box: 27.7 em).
+- v0.3.21: UI sprite table found in the eboot (file offset 0x601d80 in 1.00, 0x603dc0 in 1.05, same contents):
+  682 x u16 (texture, id, x, y, w, h, texW, texH). Records 285+ = 1ST 7, 475+ = 1ST 5 texture 2 (season plates
+  625-628). The stamps are 156x156 cells; in cell terms the Victory and Finished! fits both give a step of exactly
+  (+111, +39), so Defeat and Failed! are now computed from their cells (v0.3.20's guess was 1-2 px off).
+  tools/preview_stamps.py reads the cells from the eboot and draws them like the game.
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut

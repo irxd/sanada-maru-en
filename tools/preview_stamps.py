@@ -1,16 +1,16 @@
 """Preview the two-sprite result stamps (1ST entry 7) as the game draws them, without playing.
 
-The Vita draws a stamp such as 終了 as two sprites; STAMPS in images_atlas.py gives, for stamps that were fitted to a
-hardware screenshot, where the second sprite is drawn relative to the first ('at', screen px, 1:1, unrotated).
-This builds the patched texture exactly as the release does (DXT5 included), decodes it, and draws each fitted
-stamp both ways: the Japanese original (a check of the placement: the kanji must look as in the game) and the
-English. Writes one PNG (default build/preview/stamps.png).
+The sprite rectangles are read from the sprite table in the eboot (1.00 and 1.05 must agree with each other and with
+STAMPS in images_atlas.py). The texture is built exactly as the release does (DXT5 included) and decoded. Each stamp
+is drawn like the game does: the whole 156x156 cells, the second one STAMP_STEP px from the first. Left = Japanese
+original (a check of the placement), right = English. Writes one PNG (default build/preview/stamps.png).
 
-    python -P tools/preview_stamps.py [--out file.png] [--bg screenshot.png x y]
---bg draws the English stamp over a crop of a screenshot, with the first sprite's top-left at (x, y).
+    python -P tools/preview_stamps.py [--out file.png] [--bg screenshot.png X Y]
+--bg adds the English stamps drawn on a screenshot with the first cell's top-left at (X, Y).
 """
 import argparse
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -26,15 +26,21 @@ ROOT = Path(__file__).resolve().parent.parent
 TID = 'PCSG00954'
 
 
-def draw(tex, r1, r2, at, bg=(28, 28, 36, 255)):
-    a, b = tex.crop(r1), tex.crop(r2)
-    dx, dy = at
-    x0, y0 = min(0, dx), min(0, dy)
-    w = max(a.width, dx + b.width) - x0
-    h = max(a.height, dy + b.height) - y0
-    im = Image.new('RGBA', (w + 16, h + 16), bg)
-    im.alpha_composite(a, (8 - x0, 8 - y0))
-    im.alpha_composite(b, (8 + dx - x0, 8 + dy - y0))     # the second sprite is drawn on top
+def stamp_cells():
+    """{(x, y)} of the stamp cells in the eboot's sprite table; both game versions must be the same."""
+    got = []
+    for ver, off in ia.SPRITE_TABLE.items():
+        d = (ROOT / 'dump/eboot' / ver / TID / 'eboot.bin.elf').read_bytes()
+        got.append([struct.unpack_from('<8H', d, off + 16 * (ia.STAMP_IDS + k)) for k in range(8)])
+    assert got[0] == got[1], 'the sprite tables of 1.00 and 1.05 differ'
+    assert all(r[4] == r[5] == ia.STAMP_CELL for r in got[0]), got[0]
+    return {(r[2], r[3]) for r in got[0]}
+
+
+def draw(im, tex, c1, c2, at):
+    """Draw the two cells on im like the game: first cell at `at`, second on top, STAMP_STEP away."""
+    for c, (x, y) in ((c1, at), (c2, (at[0] + ia.STAMP_STEP[0], at[1] + ia.STAMP_STEP[1]))):
+        im.alpha_composite(tex.crop((*c, c[0] + ia.STAMP_CELL, c[1] + ia.STAMP_CELL)), (x, y))
     return im
 
 
@@ -43,42 +49,31 @@ def main():
     ap.add_argument('--out', default=str(ROOT / 'build/preview/stamps.png'))
     ap.add_argument('--bg', nargs=3, metavar=('SCREENSHOT', 'X', 'Y'))
     a = ap.parse_args()
+    cells = stamp_cells()
     v = LinkData(ROOT / 'decrypted/app' / TID / 'Data/LINKDATA_1ST.BIN')
     p = LinkData(ROOT / 'dump/ps4/Data/LINKDATA_ENG_1ST.BIN')
     mp = {int(k): x for k, x in json.loads((ROOT / 'text/ps4_map.json').read_text())['1ST'].items()}
     built = ia.build(v, p, mp)
+    w, h = ia.STAMP_CELL + ia.STAMP_STEP[0] + 16, ia.STAMP_CELL + ia.STAMP_STEP[1] + 16
     rows = []
     for (entry, k), stamps in ia.STAMPS.items():
         jp = decode(v.read(entry), parse_g1t(v.read(entry))['textures'][k])
         en = decode(built[entry], parse_g1t(built[entry])['textures'][k])
-        for pr, r1, r2, *opt in stamps:
-            at = (opt[0] if opt else {}).get('at')
-            if not at:
-                continue
-            row = [draw(jp, r1, r2, at), draw(en, r1, r2, at)]
+        for _, _, _, c1, c2 in stamps:
+            assert c1 in cells and c2 in cells, f'cells {c1} {c2} are not in the eboot sprite table'
+            row = [draw(Image.new('RGBA', (w, h), (28, 28, 36, 255)), t, c1, c2, (8, 8)) for t in (jp, en)]
             if a.bg:
-                shot = Image.open(a.bg[0]).convert('RGBA')
                 x, y = int(a.bg[1]), int(a.bg[2])
-                pic = row[1]
-                crop = shot.crop((x - 8, y - 8, x - 8 + pic.width, y - 8 + pic.height))
-                over = crop.copy()
-                over.alpha_composite(en.crop(r1), (8, 8))
-                over.alpha_composite(en.crop(r2), (8 + at[0], 8 + at[1]))
-                row.append(over)
+                shot = draw(Image.open(a.bg[0]).convert('RGBA'), en, c1, c2, (x, y))
+                row.append(shot.crop((x - 8, y - 8, x - 8 + w, y - 8 + h)))
             rows.append(row)
-    w = sum(im.width for im in rows[0]) + 8 * len(rows[0])
-    h = sum(r[0].height + 8 for r in rows)
-    sheet = Image.new('RGB', (w, h), (0, 0, 0))
-    y = 0
-    for r in rows:
-        x = 0
-        for im in r:
-            sheet.paste(im.convert('RGB'), (x, y))
-            x += im.width + 8
-        y += r[0].height + 8
+    sheet = Image.new('RGB', ((w + 8) * len(rows[0]), (h + 8) * len(rows)), (0, 0, 0))
+    for j, r in enumerate(rows):
+        for i, im in enumerate(r):
+            sheet.paste(im.convert('RGB'), (i * (w + 8), j * (h + 8)))
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST).save(out)
+    sheet.save(out)
     print(out)
 
 
