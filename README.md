@@ -10,6 +10,10 @@ Japanese are translated with the official names and terms.
 
 > **Status: test build (v0.3.21; game versions 1.00 and 1.05).** Made for and tested on a real PS Vita.
 
+**Watch it in action:** gameplay on a real PS Vita, in English.
+
+<p align="center"><a href="https://youtu.be/UZB650ZOvXs"><img src="https://img.youtube.com/vi/UZB650ZOvXs/maxresdefault.jpg" width="560" alt="Video: Samurai Warriors Spirit of Sanada PS Vita English, fan translation patch gameplay"></a></p>
+
 <p align="center"><img src="docs/screenshots/07-town-dialogue.png" width="420" alt="Town dialogue in English, on a PS Vita"> <img src="docs/screenshots/09-battle.png" width="420" alt="Battle with English objective and messages, on a PS Vita"></p>
 
 More screenshots: [Screenshots](#screenshots).
