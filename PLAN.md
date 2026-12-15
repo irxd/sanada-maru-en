@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.21 test build** (2026-12-15): season plates, Victory / Defeat / Failed! stamps, objective text wrap.
+Status: **v0.3.21, first public release (test build)** (2026-12-15): season plates, Victory / Defeat / Failed! stamps, objective text wrap.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -232,7 +232,8 @@ patcher, and an optional English home-screen name.
       and SHA-1; `scripts/test_web_patcher.mjs`; `scripts/apply_patches.py` (Python, no other tools); README
 - [x] Optional English name: `SAMURAI WARRIORS: SPIRIT OF SANADA` (full), `SW: SPIRIT OF SANADA` (icon label)
       (`tools/rename_title.py`, web patcher)
-- [ ] Real Vita test (both versions), screenshots, GitHub repo + Pages
+- [x] Screenshots, public GitHub repo + Pages, first public release v0.3.21 (2026-12-15)
+- [ ] Real Vita test of game 1.00 (1.05 is tested)
 
 ### Later
 - [ ] DLC, if the user finds it
