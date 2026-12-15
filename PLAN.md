@@ -118,7 +118,7 @@ v0.3.4 hardware report and what changed in v0.3.5:
   (text/ticker.json), anything else -> a generic line. Cave = an unreferenced function (static check only):
   confirm on hardware
 
-## Hardware test checklist (build/rePatch = 1.05; for 1.00 use build/eboot/100/eboot.bin and skip _ForPatch)
+## Hardware test checklist (build/rePatch = complete 1.05 folder, build/rePatch_100 = complete 1.00 folder)
 
 - Boot, title, settings, story intro narration (3-line event boxes), first battle (banners = 2 lines, dialogue)
 - Biographies / encyclopedia: the engine wraps these itself (no hand breaks): word breaks, right edge, scrolling

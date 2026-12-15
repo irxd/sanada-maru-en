@@ -15,6 +15,8 @@ Patches (source the player has -> file in ux0:rePatch/PCSG00954/):
 
 Output: release/sanada-maru-en-<version>/  (+ .zip)
         docs/patcher/patches/  (the same patches + manifest.json, for the web patcher on GitHub Pages)
+        build/rePatch/PCSG00954 (1.05) and build/rePatch_100/PCSG00954 (1.00): complete folders, eboot included,
+        ready to copy to ux0:rePatch/
 --no-build packages the files already in build/ (after a full build by hand).
 """
 import hashlib
@@ -29,7 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TID = 'PCSG00954'
 APP = ROOT / 'decrypted/app' / TID
 PATCH = ROOT / 'decrypted/patch' / TID
-BUILD = ROOT / 'build/rePatch' / TID
+BUILD = ROOT / 'build/rePatch' / TID            # complete folder for 1.05 players
+BUILD_100 = ROOT / 'build/rePatch_100' / TID    # complete folder for 1.00 players
 WEB = ROOT / 'docs/patcher/patches'
 # game versions: (FAGDec eboot.bin.elf, built eboot)
 GAME = {
@@ -79,6 +82,15 @@ def build():
     py('build_movies.py')
 
 
+def ready_folders():
+    """Complete rePatch folders for both game versions, so each can be copied to a Vita that has nothing yet."""
+    shutil.copy(GAME['1.05'][1], BUILD / 'eboot.bin')
+    if BUILD_100.exists():
+        shutil.rmtree(BUILD_100)
+    shutil.copytree(BUILD, BUILD_100, ignore=shutil.ignore_patterns('_ForPatch'))     # 1.05 only
+    shutil.copy(GAME['1.00'][1], BUILD_100 / 'eboot.bin')
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if len(args) != 1:
@@ -87,6 +99,7 @@ def main():
     xdelta = find_xdelta()
     if '--no-build' not in sys.argv:
         build()
+    ready_folders()
 
     out = ROOT / 'release' / f'sanada-maru-en-{version}'
     if out.exists():
