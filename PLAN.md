@@ -1,6 +1,6 @@
 # Plan: Samurai Warriors: Spirit of Sanada (Vita) English patch
 
-Status: **v0.3.19 test build** (2026-12-15): town speech bubble text back at the game's x; v0.3.18 material popup.
+Status: **v0.3.20 test build** (2026-12-15): season plates, Victory / Defeat / Failed! stamps, objective text wrap.
 
 v0.1.0 hardware report and what changed:
 - Text too small: the Japanese uses the same em, Latin only looks smaller. v0.2.0 made letters 1.125 em tall;
@@ -97,6 +97,11 @@ v0.3.4 hardware report and what changed in v0.3.5:
   battle-x removed: the text starts at the game's x 24 again. The battle dialogue box (portrait, name, HP bar)
   is drawn by other code that was never patched: if its text still sits on the faded edge, it needs a new
   screenshot and its own class.
+- v0.3.20: season plates on the save slots (春夏秋冬, 1ST 5 texture 2) from the PS4 atlas. Victory stamp fitted to a
+  hardware screenshot (1:1, second sprite at +124,+59); its sprite centres are as far apart as in Finished!
+  (about +107,+44), so Defeat and Failed! use the same offset (inferred: check on hardware). Objective text
+  (battle scripts /4, 'text＠HUD line＠title') ran out of the Objective Results box: the wrap width was measured
+  over the fields after '＠' too (up to 37 em). Now 21 em, up to 26 em where needed for 2 rows (box: 27.7 em).
 
 - Side menu labels cut (Sanada Clan Chronicles, Return to Title Screen, Hero): labels fitted into 196 px; Hero /
   Companion bars re-cut
@@ -204,8 +209,8 @@ patcher, and an optional English home-screen name.
 - [x] Result stamps (7): each English word split over the two kanji sprites; condition banners, Feat, Stratagems
 - [x] Map names (2788-2794, PS4 twin +7), ending card (2795, drawn)
 - [x] Screen headers (9726-10047), name banners (10418-10486), chapter cards (10537-10572), atlas 17
-- [ ] Left Japanese: season bars (5.2, picture + text, PS4 bars shaped differently).
-      Not used by this game (no help text, Japanese on the PS4 too): 14.1 manor menu / MobileJOY, 10 shop words
+- [x] Season plates on the save slots (5.2)
+- [ ] Left Japanese: not used by this game (no help text, Japanese on the PS4 too): 14.1 manor menu / MobileJOY, 10 shop words
       (skill gems, limit break), 9 officer creation, 19
 - [x] Movies: only LOGO_CAUTION has burned-in Japanese (also on PS4): English card (`tools/build_movies.py`);
       M00-M27 / SC00-SC06 have no burned-in text; LOGO_KT and ENDING ported from the PS4 (Latin logo, English

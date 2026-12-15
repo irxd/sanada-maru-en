@@ -57,7 +57,11 @@ SPRITES = {
         ((675, 674, 765, 686), (720, 676, 814, 691), 'c'),
         ((572, 651, 636, 676), (473, 666, 547, 690), '~c'),   # 一手 badge -> STRATAGEM
         ((337, 583, 387, 630), (0, 608, 60, 662), '~c'),   # 達成 stamp (battle list) -> Cleared
-        # season bars (夏/秋/冬) stay: they include a picture and the PS4 bars are shaped differently
+        # season plates (save slots): whole plate with its picture, same shape on both platforms
+        ((961, 378, 1021, 398), (373, 686, 435, 706), 'l'),   # 春 -> Spring
+        ((241, 666, 301, 686), (817, 686, 879, 706), 'l'),    # 夏 -> Summer
+        ((889, 670, 949, 690), (439, 692, 501, 712), 'l'),    # 秋 -> Autumn
+        ((953, 674, 1013, 694), (625, 692, 687, 712), 'l'),   # 冬 -> Winter
     ],
     # chapter titles and chapter numbers (1ST 22, texture 1): same order on both platforms
     (22, 1): [
@@ -161,12 +165,13 @@ SPRITES = {
 # (Vita-scale rects). Without 'at' the first half is right-aligned and the second left-aligned, so they join up
 # when the game draws the sprites side by side. 'at' is where the game draws the second sprite's top-left corner
 # relative to the first's, in screen px (the sprites are drawn 1:1, unrotated): the halves are then laid out so
-# the word is whole on screen. 終了 was fitted to a hardware screenshot (tools/preview_stamps.py shows the result).
+# the word is whole on screen. 終了 and 勝利 were fitted to hardware screenshots: both put the second sprite's centre at
+# about (+107, +44) from the first's, so 敗北 and 失敗 use that too (inferred). tools/preview_stamps.py shows the result.
 STAMPS = {
     (7, 0): [
-        ((1574, 282, 1853, 368), (1725, 367, 1864, 516), (1738, 231, 1845, 350)),   # 勝利 -> Victory
-        ((1283, 285, 1536, 365), (1885, 317, 2018, 465), (1293, 299, 1401, 417)),   # 敗北 -> Defeat
-        ((1568, 185, 1803, 267), (1904, 7, 2030, 149), (1909, 179, 2017, 297)),     # 失敗 -> Failed!
+        ((1574, 282, 1853, 368), (1725, 367, 1864, 516), (1738, 231, 1845, 350), {'at': (124, 59)}),   # 勝利 -> Victory
+        ((1283, 285, 1536, 365), (1885, 317, 2018, 465), (1293, 299, 1401, 417), {'at': (120, 59)}),   # 敗北 -> Defeat
+        ((1568, 185, 1803, 267), (1904, 7, 2030, 149), (1909, 179, 2017, 297), {'at': (116, 56)}),     # 失敗 -> Failed!
         ((962, 219, 1258, 303), (1135, 222, 1263, 364), (994, 243, 1083, 354), {'at': (126, 60)}),  # 終了 -> Finished!
     ],
 }

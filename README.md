@@ -8,7 +8,7 @@ The game came out in English only on PS4 and PC, as *SAMURAI WARRIORS: Spirit of
 officer bios, help, the manual, and the images and movies with text. A few lines the official release left in
 Japanese are translated with the official names and terms.
 
-> **Status: test build (v0.3.19; game versions 1.00 and 1.05).** Made for and tested on a real PS Vita.
+> **Status: test build (v0.3.20; game versions 1.00 and 1.05).** Made for and tested on a real PS Vita.
 
 <p align="center"><img src="docs/screenshots/07-town-dialogue.png" width="420" alt="Town dialogue in English, on a PS Vita"> <img src="docs/screenshots/09-battle.png" width="420" alt="Battle with English objective and messages, on a PS Vita"></p>
 

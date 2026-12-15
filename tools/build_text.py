@@ -40,7 +40,9 @@ from textwrap_vita import Metrics, fixup                     # noqa: E402
 # child 3 = battle dialogue. Both are 2 lines; widths = 99th percentile of the Japanese lines over all battles
 # (a single script's own lines are often much shorter than the box).
 # '/3' was 24.0: a 23 em line ran into the portrait on the right (v0.3.14 hardware), so 22.0
-BATTLE_BOXES = {'/2': (21.0, 2), '/3': (22.0, 2)}
+# '/4' = objectives (box text＠HUD line＠title＠...): the Japanese fills 20 em; the box on Objective Results holds
+# 27.7 em (v0.3.19 hardware), so a text that needs a third row at 21 em may use 26 (third value).
+BATTLE_BOXES = {'/2': (21.0, 2), '/3': (22.0, 2), '/4': (21.0, 2, 26.0)}
 
 
 # Other known boxes, per 1ST entry: {entry: {parent ('/x/*' = every group under /x/): (width em, lines)}}
@@ -98,7 +100,7 @@ def fill(tr, metrics, where, items, twins, boxes=None):
         groups.setdefault(path.rsplit('/', 1)[0], []).append((path, h, k))
     for parent, group in groups.items():
         jas = [get(h, k).decode('utf-8') for _, h, k in group]
-        widths = sorted(metrics.width(line) for j in jas if '\n' in j for line in j.split('\n'))
+        widths = sorted(metrics.width(line) for j in map(box_text, jas) if '\n' in j for line in j.split('\n'))
         limit = hard = None
         if widths:
             p95 = widths[min(len(widths) - 1, int(len(widths) * 0.95))]
@@ -107,8 +109,8 @@ def fill(tr, metrics, where, items, twins, boxes=None):
         fixed = next((boxes[b] for b in boxes if parent == b or (b.endswith('/*') and parent.startswith(b[:-1]))),
                      None)
         if fixed:
-            limit, max_lines = fixed
-            hard = limit
+            limit, max_lines = fixed[:2]
+            hard = fixed[2] if len(fixed) > 2 else limit
         elif '/t' in group[0][0] and limit:
             # event/scenario dialogue box (string tables): 3 rows; measured on hardware, 24 em fit the box
             limit, max_lines, hard = min(max(limit, 22.0), 24.0), max(max_lines, DIALOG_ROWS), 25.0
@@ -139,7 +141,7 @@ def fill(tr, metrics, where, items, twins, boxes=None):
                     s = wrap_fields(metrics, one, ja, hard)
                 if rows(s) > max_lines:
                     # last resort: the boxes measured on hardware are 2-10% wider than their widest Japanese line
-                    s = wrap_fields(metrics, one, ja, max(hard, limit) * SPARE)
+                    s = wrap_fields(metrics, one, ja, hard if fixed and len(fixed) > 2 else max(hard, limit) * SPARE)
                 if rows(s) > max_lines:
                     tr.report.append(f'{where}{path}\tLINES {s.count(chr(10)) + 1} > {max_lines}\t{limit:.1f} em\t{s!r}'
                                      f'\t{key(get(h, k))}')
@@ -151,7 +153,12 @@ def fill(tr, metrics, where, items, twins, boxes=None):
 
 def rows(s):
     """Rows of box text (the part before the first '＠')."""
-    return s.split('＠')[0].count('\n') + 1
+    return box_text(s).count('\n') + 1
+
+
+def box_text(s):
+    """The part shown in the text box: up to the first '＠' (HUD line, title and ids follow)."""
+    return s.split('＠')[0]
 
 
 SPARE = 1.05            # box width / widest Japanese line assumed safe (fallback for strings that overflow)
